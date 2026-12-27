@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manufatura (Por Data) | Joinville</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/favicon.png" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/auth.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f4f7fa;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --muted: #475569;
+      --wetzel-red: #b91c1c;
+      --wetzel-red-dark: #7f1d1d;
+      --wetzel-navy: #1e293b;
+      --series-fund: #5b538a;
+      --series-fund-text: #5b538a;
+      --series-usi: #94a3b8;
+      --series-green: #16a34a;
+      --series-red-soft: #b91c1c;
+      --series-amber: #d97706;
+      --section-border: #64748b;
+      --area-fsp: #0284c7;
+      --area-bp: #d4a017;
+      --area-fsg: #ea580c;
+      --area-usi: #94a3b8;
+      --area-outras: #475569;
+    }
+
+    body.dark-mode {
+      --bg: #0b111a;
+      --surface: #121b27;
+      --surface-2: #1a2535;
+      --border: #2a394d;
+      --border-strong: #415570;
+      --text: #e6edf5;
+      --muted: #94a3b8;
+      --wetzel-red: #dc2626;
+      --wetzel-red-dark: #fca5a5;
+      --wetzel-navy: #e2e8f0;
+      --series-fund: #6d659c;
+      --series-fund-text: #9b94c9;
+      --series-usi: #94a3b8;
+      --series-green: #22c55e;
+      --series-red-soft: #f87171;
+      --series-amber: #f59e0b;
+      --section-border: #475569;
+      --area-fsp: #38bdf8;
+      --area-bp: #e0b341;
+      --area-fsg: #f97316;
+      --area-usi: #94a3b8;
+      --area-outras: #334155;
+    }
+
+    body.dark-mode .btn-nav:hover { background: #223146; }
+    body.dark-mode .btn-export { background: rgba(22, 163, 74, 0.18); color: #86efac; border-color: #22c55e; }
+    body.dark-mode .btn-export:hover { background: rgba(22, 163, 74, 0.28); }
+    body.dark-mode .btn-clear-compact { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    body.dark-mode .btn-clear-compact:hover { background: #b91c1c; }
+    body.dark-mode .t-tab.active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    body.dark-mode th {
+      background: #1e293b;
+      color: #f8fafc;
+      border-bottom: 2px solid #38bdf8;
+      box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 36px;
+      max-width: 1180px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--wetzel-red);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 8px; object-fit: contain;
+      background: var(--surface-2); border: 1px solid var(--border); padding: 3px; flex-shrink: 0;
+    }
+
+    h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.01em; color: var(--wetzel-navy); }
+    .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .btn-nav {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--wetzel-navy); text-decoration: none; border-radius: 999px;
+      padding: 6px 12px; font-size: 0.78rem; font-weight: 600;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-nav:hover { border-color: var(--wetzel-navy); background: #e2e8f0; }
+
+    .theme-switch-wrap {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 12px; font-size: 0.76rem; color: var(--muted); user-select: none;
+    }
+    .theme-title { font-weight: 700; color: var(--wetzel-navy); margin-right: 2px; }
+    .theme-side { font-weight: 600; color: var(--muted); transition: color 0.15s ease; }
+    .theme-side.active { color: var(--wetzel-navy); font-weight: 800; }
+
+    .theme-toggle {
+      position: relative; width: 40px; height: 20px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: #cbd5e1; cursor: pointer; padding: 0;
+      transition: background 0.18s ease; flex-shrink: 0;
+    }
+    .theme-toggle::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+    body.dark-mode .theme-toggle { background: #334155; }
+    body.dark-mode .theme-toggle::after { transform: translateX(20px); background: #f8fafc; }
+
+    .user-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px 10px 4px 6px; border-radius: 999px; font-size: 0.76rem;
+    }
+    .user-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+    .user-meta { display: flex; flex-direction: column; line-height: 1.15; }
+    .user-name { font-weight: 700; color: var(--wetzel-navy); }
+    .user-email { font-size: 0.68rem; color: var(--muted); }
+    .btn-sair {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-sair:hover { color: var(--wetzel-red); border-color: var(--wetzel-red); }
+
+    .submodule-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .submodule-switch {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 4px; gap: 4px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .sub-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 18px; border-radius: 7px; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sub-btn:hover { color: var(--wetzel-navy); }
+    .sub-btn.active { background: var(--wetzel-red); color: #ffffff; }
+
+    .info-badge {
+      font-size: 0.76rem; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-weight: 600;
+    }
+
+    .filters-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .filters, .filters-maquina {
+      display: grid; grid-template-columns: repeat(6, 1fr) auto; gap: 10px; align-items: end;
+    }
+
+    @media (max-width: 1160px) {
+      .filters, .filters-maquina { grid-template-columns: repeat(3, 1fr); }
+      .btn-clear-wrap { grid-column: span 3; }
+      .btn-clear-compact { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 660px) {
+      .filters, .filters-maquina { grid-template-columns: 1fr; }
+      .btn-clear-wrap { grid-column: span 1; }
+    }
+
+    .filter-group { position: relative; }
+    .filter-group label {
+      display: block; font-size: 0.7rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+    }
+
+    input[type="text"], input[type="date"], select.filter-select, .ms-trigger {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.84rem; height: 38px;
+    }
+    input:focus, select.filter-select:focus, .ms-trigger:focus {
+      outline: none; border-color: var(--wetzel-navy); background: var(--surface);
+    }
+
+    .ms-trigger {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; text-align: left;
+    }
+    .ms-trigger:hover, .ms-group.open .ms-trigger { border-color: var(--wetzel-navy); }
+    .ms-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.83rem; }
+    .ms-arrow { font-size: 0.7rem; color: var(--muted); flex-shrink: 0; }
+
+    .ms-panel {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0;
+      min-width: 240px; width: 100%; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18); z-index: 45; padding: 8px;
+    }
+    .ms-group.open .ms-panel { display: block; }
+
+    .ms-search {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; font-size: 0.8rem; margin-bottom: 6px; height: 32px;
+    }
+    .ms-actions {
+      display: flex; justify-content: space-between; gap: 6px;
+      padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .ms-mini-btn {
+      background: transparent; border: none; color: var(--wetzel-red);
+      font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 2px 4px;
+    }
+    .ms-mini-btn:hover { text-decoration: underline; }
+    .ms-options { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .ms-option {
+      display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+      border-radius: 6px; cursor: pointer; font-size: 0.8rem; user-select: none;
+    }
+    .ms-option:hover { background: var(--surface-2); }
+    .ms-option input[type="checkbox"] { accent-color: var(--wetzel-red); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+    .ms-empty { padding: 10px 8px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+
+    input[type="text"]::placeholder { color: #64748b; }
+    .btn-clear-wrap { display: flex; align-items: center; }
+    .btn-clear-compact {
+      height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+      background: var(--wetzel-navy); color: #ffffff; border: 1px solid var(--wetzel-navy);
+      border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      white-space: nowrap; transition: background 0.15s ease;
+    }
+    .btn-clear-compact:hover { background: #0f172a; }
+
+    .toolbar-global {
+      display: flex; justify-content: flex-end; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .label-toggle-wrap {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer; user-select: none;
+      font-size: 0.76rem; font-weight: 700; color: var(--muted);
+    }
+    .label-toggle-wrap input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch-track {
+      position: relative; width: 30px; height: 17px; background: #cbd5e1;
+      border-radius: 999px; transition: background 0.18s ease;
+    }
+    .switch-track::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+      border-radius: 50%; background: #ffffff; transition: transform 0.18s ease;
+    }
+    .label-toggle-wrap.active { color: var(--wetzel-navy); border-color: var(--wetzel-navy); }
+    .label-toggle-wrap.active .switch-track { background: var(--wetzel-navy); }
+    .label-toggle-wrap.active .switch-track::after { transform: translateX(13px); }
+
+    .mode-switch {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px; gap: 2px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--wetzel-red); color: #ffffff; }
+
+    .env-section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border-left: 5px solid var(--section-border);
+    }
+
+    .env-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .env-title { font-size: 0.98rem; font-weight: 800; color: var(--wetzel-navy); }
+
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .kpi-grid-3 { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      position: relative; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 13px 15px 13px 17px; overflow: hidden;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .kpi-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .kpi-fund::before { background: var(--series-fund); }
+    .kpi-usi::before { background: var(--series-usi); }
+    .kpi-green::before { background: var(--series-green); }
+    .kpi-amber::before { background: var(--series-amber); }
+
+    .kpi-main-col { min-width: 0; }
+    .kpi-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 5px;
+    }
+    .kpi-paren { font-size: 0.64rem; font-weight: 500; text-transform: none; color: #64748b; opacity: 0.85; margin-left: 2px; }
+    body.dark-mode .kpi-paren { color: #94a3b8; }
+    .leg-paren { font-size: 0.72rem; font-weight: 500; color: #64748b; opacity: 0.88; margin-left: 2px; }
+    body.dark-mode .leg-paren { color: #94a3b8; }
+
+    .kpi-value { font-size: 1.38rem; font-weight: 800; line-height: 1.15; color: var(--wetzel-navy); }
+    .kpi-fund .kpi-value { color: var(--series-fund-text); }
+    .kpi-usi .kpi-value { color: var(--series-usi); }
+    .kpi-green .kpi-value { color: #15803d; }
+    .kpi-amber .kpi-value { color: #b45309; }
+    body.dark-mode .kpi-green .kpi-value { color: #4ade80; }
+    body.dark-mode .kpi-amber .kpi-value { color: #fbbf24; }
+    .kpi-sub { margin-top: 5px; font-size: 0.75rem; color: var(--muted); }
+
+    .kpi-refugo-side {
+      text-align: right;
+      font-size: 0.69rem;
+      line-height: 1.35;
+      color: var(--series-red-soft);
+      opacity: 0.78;
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+      flex-shrink: 0;
+    }
+    .kpi-refugo-side .ref-title {
+      text-transform: uppercase;
+      font-size: 0.6rem;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+    .kpi-refugo-side .ref-val { font-weight: 700; font-size: 0.74rem; }
+    .kpi-refugo-side .ref-pct { font-size: 0.66rem; opacity: 0.9; }
+
+    .custom-legend {
+      display: flex; justify-content: center; align-items: center;
+      flex-wrap: wrap; gap: 18px; margin-bottom: 10px; font-size: 0.8rem; user-select: none;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; transition: opacity 0.15s ease; }
+    .legend-item.hidden-series { opacity: 0.38; }
+    .legend-swatch { width: 18px; height: 12px; border-radius: 3px; cursor: pointer; flex-shrink: 0; }
+    .legend-swatch.line-swatch { height: 4px; border-radius: 2px; }
+    .legend-label-btn {
+      background: transparent; border: none; color: var(--wetzel-navy);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 1px 4px; border-radius: 4px;
+    }
+    .legend-label-btn.labels-on { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--wetzel-navy); }
+    .legend-label-btn.labels-off { color: var(--muted); }
+
+    .chart-wrap { position: relative; height: 320px; width: 100%; }
+    @media (max-width: 600px) { .chart-wrap { height: 260px; } }
+
+    .chart-scroll-x {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 8px;
+    }
+    .maquina-chart-stage {
+      display: flex;
+      flex-direction: column;
+      min-width: 100%;
+    }
+    .chart-inner-maquina {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+    .maquina-models-row {
+      position: relative;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      min-height: 86px;
+    }
+    .maquina-model-col {
+      position: absolute;
+      top: 8px;
+      padding: 2px 4px;
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.69rem;
+      line-height: 1.32;
+      color: var(--muted);
+      text-align: center;
+    }
+    .maquina-model-col:last-child { border-right: none; }
+    .maquina-model-name {
+      font-weight: 700;
+      color: var(--wetzel-navy);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .maquina-model-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .maquina-model-list li {
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .table-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .table-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .table-right-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+    .table-hint { font-size: 0.72rem; color: var(--muted); }
+
+    .t-tab {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .t-tab.active { background: var(--wetzel-navy); color: #ffffff; border-color: var(--wetzel-navy); }
+    .t-count { background: rgba(15, 23, 42, 0.14); padding: 1px 6px; border-radius: 99px; font-size: 0.7rem; }
+    .t-tab.active .t-count { background: rgba(255, 255, 255, 0.22); }
+
+    .btn-export {
+      height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+      background: #dcfce7; border: 1px solid #16a34a; border-radius: 8px;
+      color: #14532d; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-export:hover { background: #bbf7d0; }
+
+    .table-wrap {
+      overflow-x: auto; max-height: 380px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    body.dark-mode td { border-bottom-color: #243244; }
+    th { position: sticky; top: 0; background: var(--wetzel-navy); color: #f8fafc; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; z-index: 1; cursor: grab; user-select: none; }
+    th.dragging { opacity: 0.5; }
+    th.drag-over { box-shadow: inset 3px 0 0 var(--wetzel-red); }
+    .th-inner { display: inline-flex; align-items: center; gap: 5px; }
+    .sort-icon { font-size: 0.68rem; opacity: 0.65; }
+    th.sorted .sort-icon { opacity: 1; color: #fca5a5; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-2); }
+    .empty-tbl { padding: 20px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+
+    .status-box {
+      text-align: center; padding: 32px 18px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; color: var(--muted);
+      font-size: 0.88rem; max-width: 640px; margin: 24px auto;
+    }
+    .error-box { border-color: var(--wetzel-red); color: var(--wetzel-red-dark); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <img src="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/favicon.png" alt="Wetzel" class="brand-logo" />
+      <div>
+        <h1 id="pageTitle">Manufatura (Por Data) | Joinville</h1>
+        <div class="subtitle" id="status">Atualizado em: --/--/---- --:--:--</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="theme-switch-wrap" title="Alternar entre tema claro e escuro">
+        <span class="theme-title">Tema</span>
+        <span class="theme-side active" id="themeClaroLbl">Claro</span>
+        <button type="button" class="theme-toggle" id="btnThemeToggle" role="switch" aria-checked="false" aria-label="Alternar tema claro e escuro" onclick="alternarTema()"></button>
+        <span class="theme-side" id="themeEscuroLbl">Escuro</span>
+      </div>
+      <a class="btn-nav" href="https://vailati101.github.io/dashboard-wetzel-dados/index.html">← Menu principal</a>
+      <div id="userBar" class="user-bar hidden">
+        <img id="userAvatar" src="" alt="" class="user-avatar hidden" referrerpolicy="no-referrer" />
+        <div class="user-meta">
+          <span class="user-name" id="userName"></span>
+          <span class="user-email" id="userEmail"></span>
+        </div>
+        <button type="button" class="btn-sair" onclick="fazerLogoutModulo()">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="authGateBox" class="status-box hidden">
+    <div id="authGateTitle" style="font-weight:700;color:#0f172a;font-size:1rem;margin-bottom:8px;">Acesso restrito</div>
+    <div id="authGateMsg" style="margin-bottom:14px;">Verificando permissão para o módulo Manufatura...</div>
+    <div id="authGateGsi" style="display:flex;justify-content:center;margin-bottom:14px;"></div>
+    <a href="https://vailati101.github.io/dashboard-wetzel-dados/index.html" style="color:#b91c1c;font-size:0.84rem;text-decoration:none;font-weight:600;">← Voltar ao menu principal</a>
+  </div>
+
+  <div id="loadingBox" class="status-box">Validando acesso e carregando planilha...</div>
+
+  <div id="dashboard" class="hidden">
+    <div class="submodule-bar">
+      <div class="submodule-switch" role="tablist" aria-label="Visão da Manufatura">
+        <button type="button" id="btnSubPorData" class="sub-btn active" role="tab" aria-selected="true" onclick="trocarSubmodulo('data')">Por Data</button>
+        <button type="button" id="btnSubPorMaquina" class="sub-btn" role="tab" aria-selected="false" onclick="trocarSubmodulo('maquina')">Por Máquina</button>
+      </div>
+      <div id="maquinaInfoBadge" class="info-badge hidden">Dia útil anterior: --/--/----</div>
+    </div>
+
+    <div id="viewPorData">
+      <div class="filters-card">
+        <div class="filters">
+          <div class="filter-group ms-group" id="msDataDeptoGroup">
+            <label for="msDataDeptoTrigger">DEPARTAMENTO</label>
+            <button type="button" id="msDataDeptoTrigger" class="ms-trigger" onclick="toggleDropdown('msDataDeptoGroup', event)" aria-expanded="false">
+              <span class="ms-trigger-text" id="msDataDeptoLabel">Todos os deptos</span>
+              <span class="ms-arrow">▼</span>
+            </button>
+            <div class="ms-panel" onclick="event.stopPropagation()">
+              <div class="ms-actions">
+                <button type="button" class="ms-mini-btn" onclick="selecionarTodosDeptosData()">Marcar todos</button>
+                <button type="button" class="ms-mini-btn" onclick="limparDeptosData()">Desmarcar todos</button>
+              </div>
+              <div class="ms-options" id="msDataDeptoOptions"></div>
+            </div>
+          </div>
+
+          <div class="filter-group ms-group" id="msModeloGroup">
+            <label for="msModeloTrigger">MODELO</label>
+            <button type="button" id="msModeloTrigger" class="ms-trigger" onclick="toggleDropdown('msModeloGroup', event)" aria-expanded="false">
+              <span class="ms-trigger-text" id="msModeloLabel">Todos os modelos</span>
+              <span class="ms-arrow">▼</span>
+            </button>
+            <div class="ms-panel" onclick="event.stopPropagation()">
+              <input type="text" id="msModeloBusca" class="ms-search" placeholder="Filtrar modelo..." oninput="filtrarOpcoesModelo()" />
+              <div class="ms-actions">
+                <button type="button" class="ms-mini-btn" onclick="selecionarTodosModelos()">Marcar todos</button>
+                <button type="button" class="ms-mini-btn" onclick="limparModelos()">Desmarcar todos</button>
+              </div>
+              <div class="ms-options" id="msModeloOptions"></div>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label for="codigoBusca">Modelo ou Código (A130)</label>
+            <input type="text" id="codigoBusca" placeholder="Ex.: A13011097 ou modelo..." oninput="atualizarTudo()" />
+          </div>
+
+          <div class="filter-group">
+            <label for="expedicaoFiltro">EXPEDIÇÃO</label>
+            <select id="expedicaoFiltro" class="filter-select" onchange="atualizarTudo()">
+              <option value="TODOS">Todas (Bruto Direto + Usinagem)</option>
+              <option value="BRUTO_DIRETO">Bruto Direto</option>
+              <option value="USINAGEM">Usinagem</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="dataInicio">DATA INICIAL</label>
+            <input type="date" id="dataInicio" onchange="atualizarTudo()" oninput="atualizarTudo()" />
+          </div>
+
+          <div class="filter-group">
+            <label for="dataFim">DATA FINAL</label>
+            <input type="date" id="dataFim" onchange="atualizarTudo()" oninput="atualizarTudo()" />
+          </div>
+
+          <div class="btn-clear-wrap">
+            <button type="button" class="btn-clear-compact" onclick="limparFiltros()">Limpar Filtros</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-global">
+        <label class="label-toggle-wrap active" id="switchRotulosWrap" title="Ligar ou desligar rótulos no gráfico">
+          <input type="checkbox" id="switchRotulos" checked onchange="onSwitchRotulosChange(this)" />
+          <span>Rótulos</span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <div class="mode-switch" role="group" aria-label="Unidade do gráfico">
+          <button type="button" id="btnModoQtd" class="mode-btn active" onclick="setModoGrafico('qtd')">Peças (quantidade)</button>
+          <button type="button" id="btnModoPeso" class="mode-btn" onclick="setModoGrafico('peso')">Peso (kg)</button>
+        </div>
+      </div>
+
+      <section class="env-section" aria-label="Geração, Usinagem e Expedição (Por Data)">
+        <div class="env-head">
+          <div class="env-title">Geração, Usinagem e Expedição (Por Data)</div>
+        </div>
+
+        <div class="kpi-grid-3">
+          <div class="kpi-card kpi-fund">
+            <div class="kpi-main-col">
+              <div class="kpi-label">Geração <span class="kpi-paren">(FSP + FSG + BP)</span></div>
+              <div class="kpi-value" id="kpiFundMain">0 pçs</div>
+              <div class="kpi-sub" id="kpiFundSub">0,00 kg</div>
+            </div>
+            <div class="kpi-refugo-side" title="Refugos que afetam indicador e modo de falha NÃO começa com U">
+              <div class="ref-title">Refugo Fund.</div>
+              <div class="ref-val" id="kpiRefFundVal">0 pçs</div>
+              <div class="ref-pct" id="kpiRefFundPct">0,0%</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-usi">
+            <div class="kpi-main-col">
+              <div class="kpi-label">Usinagem <span class="kpi-paren">(USI)</span></div>
+              <div class="kpi-value" id="kpiUsiMain">0 pçs</div>
+              <div class="kpi-sub" id="kpiUsiSub">0,00 kg</div>
+            </div>
+            <div class="kpi-refugo-side" title="Refugos que afetam indicador e modo de falha começa com U">
+              <div class="ref-title">Refugo Usi.</div>
+              <div class="ref-val" id="kpiRefUsiVal">0 pçs</div>
+              <div class="ref-pct" id="kpiRefUsiPct">0,0%</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-green">
+            <div class="kpi-main-col">
+              <div class="kpi-label">Expedição <span class="kpi-paren">(Entrada)</span></div>
+              <div class="kpi-value" id="kpiExpMain">0 pçs</div>
+              <div class="kpi-sub" id="kpiExpSub">0,00 kg</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="custom-legend">
+          <div class="legend-item" id="legItem-0">
+            <span class="legend-swatch" style="background:var(--series-fund)" onclick="toggleSerieGlobal(0)"></span>
+            <button type="button" class="legend-label-btn labels-on" id="legLbl-0" onclick="toggleRotuloGlobal(0)">Fundição <span class="leg-paren">(FSP + FSG + BP)</span></button>
+          </div>
+          <div class="legend-item" id="legItem-1">
+            <span class="legend-swatch" style="background:var(--series-usi)" onclick="toggleSerieGlobal(1)"></span>
+            <button type="button" class="legend-label-btn labels-on" id="legLbl-1" onclick="toggleRotuloGlobal(1)">Usinagem <span class="leg-paren">(USI)</span></button>
+          </div>
+          <div class="legend-item" id="legItem-2">
+            <span class="legend-swatch line-swatch" style="background:var(--series-green)" onclick="toggleSerieGlobal(2)"></span>
+            <button type="button" class="legend-label-btn labels-on" id="legLbl-2" onclick="toggleRotuloGlobal(2)">Expedição</button>
+          </div>
+        </div>
+
+        <div class="chart-wrap"><canvas id="chartUnificado"></canvas></div>
+      </section>
+
+      <div class="card">
+        <div class="table-header-bar">
+          <div class="table-tabs" id="tableTabs">
+            <button class="t-tab active" data-tbl="fsg" onclick="setTabelaAtiva('fsg', this)">Geração FSG <span class="t-count" id="cnt-fsg">0</span></button>
+            <button class="t-tab" data-tbl="fsp" onclick="setTabelaAtiva('fsp', this)">Geração FSP <span class="t-count" id="cnt-fsp">0</span></button>
+            <button class="t-tab" data-tbl="bp" onclick="setTabelaAtiva('bp', this)">Geração BP <span class="t-count" id="cnt-bp">0</span></button>
+            <button class="t-tab" data-tbl="usi" onclick="setTabelaAtiva('usi', this)">Geração USI <span class="t-count" id="cnt-usi">0</span></button>
+            <button class="t-tab" data-tbl="ref" onclick="setTabelaAtiva('ref', this)">Refugos <span class="t-count" id="cnt-ref">0</span></button>
+            <button class="t-tab" data-tbl="exp" onclick="setTabelaAtiva('exp', this)">Expedição <span class="t-count" id="cnt-exp">0</span></button>
+          </div>
+
+          <div class="table-right-actions">
+            <span class="table-hint">Clique para ordenar • Arraste colunas</span>
+            <button type="button" class="btn-export" onclick="exportarParaExcel()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+              <span>Exportar Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="tabelaDetalheContainer"></div>
+      </div>
+    </div>
+
+    <div id="viewPorMaquina" class="hidden">
+      <div class="filters-card">
+        <div class="filters-maquina">
+          <div class="filter-group ms-group" id="msMaqDeptoGroup">
+            <label for="msMaqDeptoTrigger">DEPARTAMENTO</label>
+            <button type="button" id="msMaqDeptoTrigger" class="ms-trigger" onclick="toggleDropdown('msMaqDeptoGroup', event)" aria-expanded="false">
+              <span class="ms-trigger-text" id="msMaqDeptoLabel">Todos os deptos</span>
+              <span class="ms-arrow">▼</span>
+            </button>
+            <div class="ms-panel" onclick="event.stopPropagation()">
+              <div class="ms-actions">
+                <button type="button" class="ms-mini-btn" onclick="selecionarTodosDeptosMaq()">Marcar todos</button>
+                <button type="button" class="ms-mini-btn" onclick="limparDeptosMaq()">Desmarcar todos</button>
+              </div>
+              <div class="ms-options" id="msMaqDeptoOptions"></div>
+            </div>
+          </div>
+
+          <div class="filter-group ms-group" id="msMaqNomeGroup">
+            <label for="msMaqNomeTrigger">MÁQUINA</label>
+            <button type="button" id="msMaqNomeTrigger" class="ms-trigger" onclick="toggleDropdown('msMaqNomeGroup', event)" aria-expanded="false">
+              <span class="ms-trigger-text" id="msMaqNomeLabel">Todas as máquinas</span>
+              <span class="ms-arrow">▼</span>
+            </button>
+            <div class="ms-panel" onclick="event.stopPropagation()">
+              <input type="text" id="msMaqNomeBusca" class="ms-search" placeholder="Ex.: CQ-32, INJ-03..." oninput="renderOpcoesMaqLista()" />
+              <div class="ms-actions">
+                <button type="button" class="ms-mini-btn" onclick="selecionarTodasMaqLista()">Marcar todos</button>
+                <button type="button" class="ms-mini-btn" onclick="limparMaqLista()">Desmarcar todos</button>
+              </div>
+              <div class="ms-options" id="msMaqNomeOptions"></div>
+            </div>
+          </div>
+
+          <div class="filter-group ms-group" id="msMaqModeloGroup">
+            <label for="msMaqModeloTrigger">MODELO</label>
+            <button type="button" id="msMaqModeloTrigger" class="ms-trigger" onclick="toggleDropdown('msMaqModeloGroup', event)" aria-expanded="false">
+              <span class="ms-trigger-text" id="msMaqModeloLabel">Todos os modelos</span>
+              <span class="ms-arrow">▼</span>
+            </button>
+            <div class="ms-panel" onclick="event.stopPropagation()">
+              <input type="text" id="msMaqModeloBusca" class="ms-search" placeholder="Filtrar modelo..." oninput="renderOpcoesModeloMaq()" />
+              <div class="ms-actions">
+                <button type="button" class="ms-mini-btn" onclick="selecionarTodosModelosMaq()">Marcar todos</button>
+                <button type="button" class="ms-mini-btn" onclick="limparModelosMaq()">Desmarcar todos</button>
+              </div>
+              <div class="ms-options" id="msMaqModeloOptions"></div>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label for="maqBusca">Busca rápida</label>
+            <input type="text" id="maqBusca" placeholder="Máquina, código ou modelo..." oninput="atualizarPorMaquina()" />
+          </div>
+
+          <div class="filter-group">
+            <label for="maqDataInicio">DATA INICIAL</label>
+            <input type="date" id="maqDataInicio" onchange="onMaqPeriodoChange()" oninput="onMaqPeriodoChange()" />
+          </div>
+
+          <div class="filter-group">
+            <label for="maqDataFim">DATA FINAL</label>
+            <input type="date" id="maqDataFim" onchange="onMaqPeriodoChange()" oninput="onMaqPeriodoChange()" />
+          </div>
+
+          <div class="btn-clear-wrap">
+            <button type="button" class="btn-clear-compact" onclick="limparFiltrosMaquina()">Limpar Filtros</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-global">
+        <div class="mode-switch" role="group" aria-label="Modo de ordenação das máquinas">
+          <button type="button" id="btnModoTop" class="mode-btn active" onclick="setModoOrdemMaq('top')">Top</button>
+          <button type="button" id="btnModoAlf" class="mode-btn" onclick="setModoOrdemMaq('alf')">Alf.</button>
+        </div>
+        <label class="label-toggle-wrap active" id="switchRotulosMaqWrap" title="Ligar ou desligar valores nas barras">
+          <input type="checkbox" id="switchRotulosMaq" checked onchange="onSwitchRotulosMaqChange(this)" />
+          <span>Rótulos</span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <div class="mode-switch" role="group" aria-label="Unidade do gráfico por máquina">
+          <button type="button" id="btnMaqQtd" class="mode-btn active" onclick="setModoMaquina('qtd')">Peças (quantidade)</button>
+          <button type="button" id="btnMaqPeso" class="mode-btn" onclick="setModoMaquina('peso')">Peso (kg)</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid-3">
+        <div class="kpi-card kpi-fund">
+          <div class="kpi-main-col">
+            <div class="kpi-label">Geração <span class="kpi-paren">(FSP + FSG + BP)</span></div>
+            <div class="kpi-value" id="kpiMaqFundMain">0 pçs</div>
+            <div class="kpi-sub" id="kpiMaqFundSub">0,00 kg</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-usi">
+          <div class="kpi-main-col">
+            <div class="kpi-label">Usinagem <span class="kpi-paren">(USI)</span></div>
+            <div class="kpi-value" id="kpiMaqUsiMain">0 pçs</div>
+            <div class="kpi-sub" id="kpiMaqUsiSub">0,00 kg</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-main-col">
+            <div class="kpi-label">Máquinas Ativas</div>
+            <div class="kpi-value" id="kpiMaqAtivas">0</div>
+            <div class="kpi-sub" id="kpiMaqModelosSub">0 modelos produzidos • 0 lançamentos</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="env-section" aria-label="Produção por Máquina">
+        <div class="env-head">
+          <div class="env-title" id="maqGraficoTitulo">Produção por Máquina</div>
+          <div class="custom-legend" style="margin-bottom:0;gap:14px;">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--area-fsp)"></span>FSP</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--area-bp)"></span>BP</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--area-fsg)"></span>FSG</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--area-usi)"></span>USI</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--area-outras)"></span>Outras</span>
+          </div>
+        </div>
+
+        <div id="maqChartEmpty" class="empty-tbl hidden">Nenhuma produção registrada para o período e filtros selecionados.</div>
+        <div class="chart-scroll-x" id="maqChartScroll">
+          <div class="maquina-chart-stage" id="maqChartStage">
+            <div class="chart-inner-maquina">
+              <canvas id="chartPorMaquina"></canvas>
+            </div>
+            <div class="maquina-models-row" id="maqModelsRow"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="card">
+        <div class="table-header-bar">
+          <div class="env-title" style="font-size:0.95rem;">
+            Tabela de Gerações <span id="maqTableCount" class="t-count" style="margin-left:6px;">0</span>
+          </div>
+          <div class="table-right-actions">
+            <span class="table-hint">Clique para ordenar • Arraste colunas</span>
+            <button type="button" class="btn-export" onclick="exportarMaquinaExcel()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+              <span>Exportar Excel</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap" id="tabelaMaquinaContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GH_OWNER = 'Vailati101';
+    const GH_REPO = 'dashboard-wetzel-dados';
+    const GH_BRANCH = 'main';
+    const GH_FILE_PATH = 'dados/Data_Master_Sheet.xlsx';
+    const FONTES_EXCEL = [
+      `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_FILE_PATH}`
+    ];
+    const SESSION_KEY_PERSIST = 'wetzel_google_session_v1';
+    const THEME_KEY = 'wetzel_manufatura_theme_v1';
+
+    const DEPTOS = ['FSP', 'BP', 'FSG', 'USI'];
+
+    function getCoresDepto() {
+      const isDark = document.body.classList.contains('dark-mode');
+      return {
+        FSP: isDark ? '#38bdf8' : '#0284c7',
+        BP:  isDark ? '#e0b341' : '#d4a017',
+        FSG: isDark ? '#f97316' : '#ea580c',
+        USI: '#94a3b8',
+        OUTRAS: isDark ? '#334155' : '#475569'
+      };
+    }
+
+    let raw = { fsg: [], fsp: [], usi: [], bp: [], ref: [], exp: [], emb: [] };
+    let nomeByAdj = new Map();
+    let pesoUnitByAdj = new Map();
+    let chartUnificado = null;
+    let chartMaq = null;
+
+    let submoduloAtivo = 'data';
+    let tabelaAtiva = 'fsg';
+    let modoGrafico = 'qtd';
+    let modoMaquina = 'qtd';
+    let modoOrdemMaq = 'top';
+    let rotulosMaqAtivo = true;
+
+    let tabelasFiltradasCache = { fsg: [], fsp: [], bp: [], usi: [], ref: [], exp: [] };
+    let maquinaFiltradaCache = [];
+    let listaMaqAtualCache = [];
+
+    let rotulosMasterAtivo = true;
+    let visGlobal = [true, true, true];
+    let rotGlobal = [true, true, true];
+
+    let deptosDataSelecionados = [...DEPTOS];
+    let modelosSelecionados = [];
+    let modelosDisponiveisCache = [];
+    let modelosInicializados = false;
+
+    let deptosMaqSelecionados = [...DEPTOS];
+    let maqSelecionadas = [];
+    let maqDisponiveisCache = [];
+    let maqInicializadas = false;
+    let modelosMaqSelecionados = [];
+    let modelosMaqDisponiveisCache = [];
+    let modelosMaqInicializados = false;
+
+    let dadosCarregados = false;
+
+    const COLUNAS_POR_ABA = {
+      fsg: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'maquina', label: 'Máquina', type: 'text', fmt: r => r.maquina || '-', rawVal: r => r.maquina || '-' },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ],
+      fsp: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'maquina', label: 'Máquina', type: 'text', fmt: r => r.maquina || '-', rawVal: r => r.maquina || '-' },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ],
+      bp: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'maquina', label: 'Máquina', type: 'text', fmt: r => r.maquina || '-', rawVal: r => r.maquina || '-' },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ],
+      usi: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'maquina', label: 'Máquina', type: 'text', fmt: r => r.maquina || '-', rawVal: r => r.maquina || '-' },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ],
+      ref: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'depto', label: 'Depto', type: 'text', fmt: r => r.depto || '-', rawVal: r => r.depto || '-' },
+        { key: 'modulo', label: 'MODO', type: 'text', fmt: r => r.modulo || '-', rawVal: r => r.modulo || '-' },
+        { key: 'afeta', label: 'Afeta Ind.', type: 'text', fmt: r => r.afeta, rawVal: r => r.afeta },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ],
+      exp: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'tipo', label: 'Tipo', type: 'text', fmt: r => r.tipo || '-', rawVal: r => r.tipo || '-' },
+        { key: 'rotaExp', label: 'Origem Exp.', type: 'text', fmt: r => r.rotaExp, rawVal: r => r.rotaExp },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) },
+        { key: 'valor', label: 'Valor', type: 'number', fmt: r => fmtBRL(r.valor), rawVal: r => Number(parseNum(r.valor).toFixed(2)) }
+      ],
+      maquina: [
+        { key: 'dt', label: 'DATA', type: 'date', fmt: r => r.dataFmt, rawVal: r => r.dt || '' },
+        { key: 'area', label: 'Departamento', type: 'text', fmt: r => r.area, rawVal: r => r.area },
+        { key: 'maquina', label: 'Máquina', type: 'text', fmt: r => r.maquina || '-', rawVal: r => r.maquina || '-' },
+        { key: 'rawCod', label: 'CÓDIGO', type: 'text', fmt: r => r.rawCod, rawVal: r => r.rawCod },
+        { key: 'nome', label: 'Modelo', type: 'text', fmt: r => r.nome, rawVal: r => r.nome },
+        { key: 'qtd', label: 'Quantidade (pçs)', type: 'number', fmt: r => fmtInt(r.qtd), rawVal: r => parseNum(r.qtd) },
+        { key: 'peso', label: 'Peso (kg)', type: 'number', fmt: r => fmtDec(r.peso), rawVal: r => Number(parseNum(r.peso).toFixed(2)) }
+      ]
+    };
+
+    const ABAS_EXPORTACAO = [
+      { key: 'fsg', sheetName: 'Geração FSG' },
+      { key: 'fsp', sheetName: 'Geração FSP' },
+      { key: 'bp',  sheetName: 'Geração BP' },
+      { key: 'usi', sheetName: 'Geração USI' },
+      { key: 'ref', sheetName: 'Refugos' },
+      { key: 'exp', sheetName: 'Expedição' }
+    ];
+
+    let ordemColunasPorAba = Object.fromEntries(Object.entries(COLUNAS_POR_ABA).map(([k, v]) => [k, v.map(c => c.key)]));
+    let sortStatePorAba = Object.fromEntries(Object.keys(COLUNAS_POR_ABA).map(k => [k, { key: null, dir: null }]));
+    let draggedColKey = null;
+    let didDragCol = false;
+
+    function calcularPascoa(ano) {
+      const a = ano % 19;
+      const b = Math.floor(ano / 100);
+      const c = ano % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const mes = Math.floor((h + l - 7 * m + 114) / 31);
+      const dia = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(ano, mes - 1, dia);
+    }
+    function feriadosNacionaisObrigatorios(ano) {
+      const set = new Set([
+        `${ano}-01-01`, `${ano}-04-21`, `${ano}-05-01`, `${ano}-09-07`,
+        `${ano}-10-12`, `${ano}-11-02`, `${ano}-11-15`, `${ano}-11-20`, `${ano}-12-25`
+      ]);
+      const pascoa = calcularPascoa(ano);
+      const sextaSanta = new Date(pascoa.getFullYear(), pascoa.getMonth(), pascoa.getDate() - 2);
+      const pad = n => String(n).padStart(2, '0');
+      set.add(`${sextaSanta.getFullYear()}-${pad(sextaSanta.getMonth() + 1)}-${pad(sextaSanta.getDate())}`);
+      return set;
+    }
+    function calcularDiaUtilAnteriorIso(dataRef = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      const cache = new Map();
+      const getF = ano => { if (!cache.has(ano)) cache.set(ano, feriadosNacionaisObrigatorios(ano)); return cache.get(ano); };
+      const d = new Date(dataRef.getFullYear(), dataRef.getMonth(), dataRef.getDate());
+      d.setDate(d.getDate() - 1);
+      let guard = 0;
+      while (guard < 30) {
+        const dow = d.getDay();
+        const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        if (dow !== 0 && dow !== 6 && !getF(d.getFullYear()).has(iso)) return iso;
+        d.setDate(d.getDate() - 1);
+        guard++;
+      }
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function formatDateBRFull(isoKey) {
+      if (!isoKey || !/^\d{4}-\d{2}-\d{2}$/.test(isoKey)) return '--/--/----';
+      const [y, m, d] = isoKey.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function trocarSubmodulo(qual) {
+      submoduloAtivo = qual === 'maquina' ? 'maquina' : 'data';
+      const isMaq = submoduloAtivo === 'maquina';
+      document.getElementById('btnSubPorData').classList.toggle('active', !isMaq);
+      document.getElementById('btnSubPorData').setAttribute('aria-selected', String(!isMaq));
+      document.getElementById('btnSubPorMaquina').classList.toggle('active', isMaq);
+      document.getElementById('btnSubPorMaquina').setAttribute('aria-selected', String(isMaq));
+      document.getElementById('viewPorData').classList.toggle('hidden', isMaq);
+      document.getElementById('viewPorMaquina').classList.toggle('hidden', !isMaq);
+      document.getElementById('maquinaInfoBadge').classList.toggle('hidden', !isMaq);
+      const novoTitulo = isMaq ? 'Manufatura (Por Máquina) | Joinville' : 'Manufatura (Por Data) | Joinville';
+      document.getElementById('pageTitle').textContent = novoTitulo;
+      document.title = novoTitulo;
+      if (dadosCarregados) {
+        if (isMaq) atualizarPorMaquina();
+        else atualizarTudo();
+      }
+    }
+
+    function detectarTemaDispositivo() {
+      const salvo = localStorage.getItem(THEME_KEY);
+      if (salvo === 'dark' || salvo === 'light') return salvo;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    function aplicarTema(tema, atualizarGraficos = true) {
+      const isDark = tema === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+      const btn = document.getElementById('btnThemeToggle');
+      const claroLbl = document.getElementById('themeClaroLbl');
+      const escuroLbl = document.getElementById('themeEscuroLbl');
+      if (btn) btn.setAttribute('aria-checked', String(isDark));
+      if (claroLbl) claroLbl.classList.toggle('active', !isDark);
+      if (escuroLbl) escuroLbl.classList.toggle('active', isDark);
+      if (atualizarGraficos && dadosCarregados) {
+        if (submoduloAtivo === 'maquina') atualizarPorMaquina();
+        else atualizarTudo();
+      }
+    }
+    function alternarTema() {
+      const proximo = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, proximo);
+      aplicarTema(proximo, true);
+    }
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem(THEME_KEY)) aplicarTema(e.matches ? 'dark' : 'light', true);
+      });
+    }
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function hojeLocalIso() {
+      const d = new Date(); const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function inicioMesLocalIso() {
+      const d = new Date(); const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
+    }
+    function aplicarJanelaDataPadrao() {
+      document.getElementById('dataInicio').value = inicioMesLocalIso();
+      document.getElementById('dataFim').value = hojeLocalIso();
+    }
+    function aplicarJanelaMaquinaPadrao() {
+      const iso = calcularDiaUtilAnteriorIso(new Date());
+      document.getElementById('maqDataInicio').value = iso;
+      document.getElementById('maqDataFim').value = iso;
+      document.getElementById('maquinaInfoBadge').textContent = `Dia útil anterior: ${formatDateBRFull(iso)}`;
+    }
+
+    function sincronizarSessaoPersistente() {
+      const atual = sessionStorage.getItem(SESSION_KEY_PERSIST);
+      if (atual) { localStorage.setItem(SESSION_KEY_PERSIST, atual); return; }
+      const salva = localStorage.getItem(SESSION_KEY_PERSIST);
+      if (salva) sessionStorage.setItem(SESSION_KEY_PERSIST, salva);
+    }
+    function persistirSessaoAtual() {
+      const atual = sessionStorage.getItem(SESSION_KEY_PERSIST);
+      if (atual) localStorage.setItem(SESSION_KEY_PERSIST, atual);
+    }
+    function fazerLogoutModulo() {
+      localStorage.removeItem(SESSION_KEY_PERSIST);
+      sessionStorage.removeItem(SESSION_KEY_PERSIST);
+      WETZEL_AUTH.sair();
+    }
+    function renderUserBar(sessao) {
+      const bar = document.getElementById('userBar');
+      const avatar = document.getElementById('userAvatar');
+      if (!sessao) { bar.classList.add('hidden'); return; }
+      document.getElementById('userName').textContent = sessao.nome || 'Usuário';
+      document.getElementById('userEmail').textContent = sessao.email || '';
+      if (sessao.picture) { avatar.src = sessao.picture; avatar.classList.remove('hidden'); }
+      else avatar.classList.add('hidden');
+      bar.classList.remove('hidden');
+    }
+
+    function fmtInt(v) { return Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); }
+    function fmtDec(v) { return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }); }
+    function fmtQtd(v) { return `${fmtInt(v)} pçs`; }
+    function fmtPeso(v) { return `${fmtDec(v)} kg`; }
+    function fmtPct1(num, den) {
+      if (!den || den <= 0) return '0,0%';
+      return `${((num / den) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    }
+    function fmtDataHoraCompleta(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return null;
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(dateObj.getDate())}/${pad(dateObj.getMonth() + 1)}/${dateObj.getFullYear()} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
+    }
+
+    async function buscarDataUltimoCommitGitHub() {
+      try {
+        const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/commits?sha=${GH_BRANCH}&path=${encodeURIComponent(GH_FILE_PATH)}&per_page=1`;
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const commits = await resp.json();
+        const isoDate = commits?.[0]?.commit?.committer?.date;
+        return isoDate ? fmtDataHoraCompleta(new Date(isoDate)) : null;
+      } catch { return null; }
+    }
+    async function extrairDataAtualizacaoXlsx(resp, wb, origemUrl) {
+      if (origemUrl.includes('raw.githubusercontent.com')) {
+        const dataCommit = await buscarDataUltimoCommitGitHub();
+        if (dataCommit) return dataCommit;
+      }
+      const lastModHeader = resp.headers.get('Last-Modified');
+      if (lastModHeader) { const fmt = fmtDataHoraCompleta(new Date(lastModHeader)); if (fmt) return fmt; }
+      const modProp = wb?.Props?.ModifiedDate;
+      if (modProp) { const fmt = fmtDataHoraCompleta(modProp instanceof Date ? modProp : new Date(modProp)); if (fmt) return fmt; }
+      return 'indisponível';
+    }
+
+    function normCode(v) { return String(v ?? '').trim().toUpperCase(); }
+    function normNome(v) { return String(v ?? '').trim(); }
+    function parseNum(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      if (v === null || v === undefined || v === '') return 0;
+      const s = String(v).trim();
+      if (s.includes(',') && s.includes('.')) return Number(s.replace(/\./g, '').replace(',', '.')) || 0;
+      if (s.includes(',')) return Number(s.replace(',', '.')) || 0;
+      return Number(s) || 0;
+    }
+    function getCode(row, fallbackCol) {
+      const adj = normCode(row['Código Ajustado'] ?? row['Codigo Ajustado'] ?? row['CÓDIGO AJUSTADO']);
+      return adj || normCode(row[fallbackCol]);
+    }
+    function buildNomePorCodigoAjustado() {
+      nomeByAdj = new Map();
+      const fontes = [
+        [raw.fsg, 'Código', 'Modelo'], [raw.fsp, 'Código', 'Data.Column4'],
+        [raw.bp, 'Código', 'Modelo'], [raw.usi, 'Código', 'Modelo'],
+        [raw.ref, 'Código', 'Descrição'], [raw.exp, 'PRODUTO', 'DESCRICAO'],
+        [raw.emb, 'Item', 'Descricao']
+      ];
+      fontes.forEach(([rows, codCol, descCol]) => {
+        (rows || []).forEach(r => {
+          const cod = getCode(r, codCol);
+          const nome = normNome(r[descCol] ?? r['Modelo']);
+          if (cod && nome && !nomeByAdj.has(cod)) nomeByAdj.set(cod, nome);
+        });
+      });
+    }
+    function acumularTotaisPorAba(rows, codCol, qtdCol, pesoCol) {
+      const mapa = new Map();
+      (rows || []).forEach(r => {
+        const cod = getCode(r, codCol); if (!cod) return;
+        const cur = mapa.get(cod) || { qtd: 0, peso: 0 };
+        cur.qtd += Math.abs(parseNum(r[qtdCol]));
+        cur.peso += Math.abs(parseNum(r[pesoCol]));
+        mapa.set(cod, cur);
+      });
+      return mapa;
+    }
+    function buildPesoUnitarioPorCodigoAjustado() {
+      pesoUnitByAdj = new Map();
+      const mapas = [
+        acumularTotaisPorAba(raw.exp, 'PRODUTO', 'QUANTIDADE', 'PESO TOTAL'),
+        acumularTotaisPorAba(raw.usi, 'Código', 'Quantidade', 'Peso'),
+        acumularTotaisPorAba(raw.fsg, 'Código', 'Quantidade', 'Peso'),
+        acumularTotaisPorAba(raw.fsp, 'Código', 'Quantidade', 'Peso'),
+        acumularTotaisPorAba(raw.bp, 'Código', 'Quantidade', 'Peso')
+      ];
+      const todos = new Set(mapas.flatMap(m => [...m.keys()]));
+      todos.forEach(cod => {
+        let unit = 0;
+        for (const m of mapas) {
+          const t = m.get(cod);
+          if (t && t.qtd > 0 && t.peso > 0) { unit = t.peso / t.qtd; break; }
+        }
+        pesoUnitByAdj.set(cod, unit);
+      });
+    }
+    function getPesoUnitario(cod) { const u = pesoUnitByAdj.get(cod); return u > 0 ? u : 0; }
+    function getNomeUnificado(cod, fb = '') { return (cod && nomeByAdj.get(cod)) || normNome(fb) || cod; }
+    function toDateKey(v) {
+      if (!v) return null;
+      if (typeof v === 'number') return new Date(Math.floor(v - 25569) * 86400 * 1000).toISOString().slice(0, 10);
+      if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
+      const s = String(v).trim();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+      const d = new Date(s);
+      return isNaN(d) ? null : d.toISOString().slice(0, 10);
+    }
+    function formatDateLabel(isoKey) {
+      if (!isoKey) return '';
+      const [, m, d] = isoKey.split('-');
+      return `${d}/${m}`;
+    }
+    function gerarListaDatasIntervalo(dtIni, dtFim, fallbackDatas = []) {
+      if (dtIni && dtFim && /^\d{4}-\d{2}-\d{2}$/.test(dtIni) && /^\d{4}-\d{2}-\d{2}$/.test(dtFim) && dtIni <= dtFim) {
+        const lista = [];
+        const [y1, m1, d1] = dtIni.split('-').map(Number);
+        const [y2, m2, d2] = dtFim.split('-').map(Number);
+        const cur = new Date(Date.UTC(y1, m1 - 1, d1));
+        const end = new Date(Date.UTC(y2, m2 - 1, d2));
+        let guard = 0;
+        while (cur <= end && guard < 400) {
+          lista.push(cur.toISOString().slice(0, 10));
+          cur.setUTCDate(cur.getUTCDate() + 1);
+          guard++;
+        }
+        return lista;
+      }
+      return [...new Set(fallbackDatas)].sort();
+    }
+
+    async function fetchPlanilhaComFallback() {
+      let ultimoErro = null;
+      for (const baseUrl of FONTES_EXCEL) {
+        const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return { resp, buf: await resp.arrayBuffer(), origemUrl: baseUrl };
+        } catch (err) { ultimoErro = err; }
+      }
+      throw ultimoErro || new Error('Falha ao carregar Data_Master_Sheet.xlsx do GitHub');
+    }
+
+    async function carregarDados() {
+      if (dadosCarregados) return;
+      const box = document.getElementById('loadingBox');
+      try {
+        const { resp, buf, origemUrl } = await fetchPlanilhaComFallback();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        raw.fsg = wb.Sheets['tb_GeraçãoFSG'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_GeraçãoFSG']) : [];
+        raw.fsp = wb.Sheets['tb_GeraçãoFSP'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_GeraçãoFSP']) : [];
+        raw.usi = wb.Sheets['tb_GeraçãoUSI'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_GeraçãoUSI']) : [];
+        raw.bp  = wb.Sheets['tb_GeraçãoBP']  ? XLSX.utils.sheet_to_json(wb.Sheets['tb_GeraçãoBP'])  : [];
+        raw.ref = wb.Sheets['tb_Refugos'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_Refugos'], { range: 2 }) : [];
+        raw.exp = wb.Sheets['tb_EntradaExpedicao'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_EntradaExpedicao']) : [];
+        raw.emb = wb.Sheets['tb_Embarcado'] ? XLSX.utils.sheet_to_json(wb.Sheets['tb_Embarcado']) : [];
+
+        buildNomePorCodigoAjustado();
+        buildPesoUnitarioPorCodigoAjustado();
+
+        const dataAtualizacao = await extrairDataAtualizacaoXlsx(resp, wb, origemUrl);
+        document.getElementById('status').textContent = `Atualizado em: ${dataAtualizacao}`;
+
+        box.classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        dadosCarregados = true;
+
+        aplicarJanelaDataPadrao();
+        aplicarJanelaMaquinaPadrao();
+        popularFiltroModelo(true);
+        renderOpcoesDeptoData();
+        atualizarLabelDeptosData();
+        renderOpcoesDeptoMaq();
+        atualizarLabelDeptosMaq();
+        popularFiltrosMaquina(true);
+        atualizarTudo();
+        atualizarPorMaquina();
+      } catch (err) {
+        box.classList.add('error-box');
+        box.innerHTML = `Erro ao carregar a planilha base.`;
+        console.error(err);
+      }
+    }
+
+    function toggleDropdown(groupId, event) {
+      event.stopPropagation();
+      const target = document.getElementById(groupId);
+      const isOpen = target.classList.contains('open');
+      document.querySelectorAll('.ms-group.open').forEach(g => g.classList.remove('open'));
+      if (!isOpen) {
+        target.classList.add('open');
+        if (groupId === 'msModeloGroup') document.getElementById('msModeloBusca')?.focus();
+        if (groupId === 'msMaqNomeGroup') document.getElementById('msMaqNomeBusca')?.focus();
+        if (groupId === 'msMaqModeloGroup') document.getElementById('msMaqModeloBusca')?.focus();
+      }
+    }
+    document.addEventListener('click', () => document.querySelectorAll('.ms-group.open').forEach(g => g.classList.remove('open')));
+
+    function atualizarLabelDeptosData() {
+      const lbl = document.getElementById('msDataDeptoLabel');
+      if (deptosDataSelecionados.length === DEPTOS.length) lbl.textContent = 'Todos os deptos';
+      else if (!deptosDataSelecionados.length) lbl.textContent = 'Nenhum depto';
+      else lbl.textContent = deptosDataSelecionados.join(', ');
+    }
+    function renderOpcoesDeptoData() {
+      const cores = getCoresDepto();
+      const container = document.getElementById('msDataDeptoOptions');
+      container.innerHTML = DEPTOS.map(d => {
+        const checked = deptosDataSelecionados.includes(d) ? 'checked' : '';
+        return `<label class="ms-option"><input type="checkbox" value="${d}" ${checked} onchange="onDeptoDataChange(this)" /><span><strong style="color:${cores[d]}">■</strong> ${d}</span></label>`;
+      }).join('');
+    }
+    function onDeptoDataChange(cb) {
+      if (cb.checked) { if (!deptosDataSelecionados.includes(cb.value)) deptosDataSelecionados.push(cb.value); }
+      else deptosDataSelecionados = deptosDataSelecionados.filter(d => d !== cb.value);
+      atualizarLabelDeptosData();
+      atualizarTudo();
+    }
+    function selecionarTodosDeptosData() { deptosDataSelecionados = [...DEPTOS]; renderOpcoesDeptoData(); atualizarLabelDeptosData(); atualizarTudo(); }
+    function limparDeptosData() { deptosDataSelecionados = []; renderOpcoesDeptoData(); atualizarLabelDeptosData(); atualizarTudo(); }
+
+    function atualizarLabelModelos() {
+      const lbl = document.getElementById('msModeloLabel');
+      if (!modelosDisponiveisCache.length) { lbl.textContent = 'Nenhum modelo'; return; }
+      if (modelosSelecionados.length === modelosDisponiveisCache.length) lbl.textContent = 'Todos os modelos';
+      else if (!modelosSelecionados.length) lbl.textContent = 'Nenhum selecionado';
+      else if (modelosSelecionados.length === 1) lbl.textContent = modelosSelecionados[0];
+      else lbl.textContent = `${modelosSelecionados.length} modelos selecionados`;
+    }
+    function renderOpcoesModelo() {
+      const container = document.getElementById('msModeloOptions');
+      const termo = (document.getElementById('msModeloBusca')?.value || '').trim().toLowerCase();
+      const filtrados = modelosDisponiveisCache.filter(m => m.toLowerCase().includes(termo));
+      if (!filtrados.length) { container.innerHTML = `<div class="ms-empty">Nenhum modelo encontrado</div>`; return; }
+      container.innerHTML = filtrados.map(nome => {
+        const checked = modelosSelecionados.includes(nome) ? 'checked' : '';
+        return `<label class="ms-option"><input type="checkbox" value="${escapeHtml(nome)}" ${checked} onchange="onModeloCheckboxChange(this)" /><span>${escapeHtml(nome)}</span></label>`;
+      }).join('');
+    }
+    function onModeloCheckboxChange(cb) {
+      if (cb.checked) { if (!modelosSelecionados.includes(cb.value)) modelosSelecionados.push(cb.value); }
+      else modelosSelecionados = modelosSelecionados.filter(m => m !== cb.value);
+      atualizarLabelModelos();
+      atualizarTudo();
+    }
+    function filtrarOpcoesModelo() { renderOpcoesModelo(); }
+    function selecionarTodosModelos() { modelosSelecionados = [...modelosDisponiveisCache]; renderOpcoesModelo(); atualizarLabelModelos(); atualizarTudo(); }
+    function limparModelos() { modelosSelecionados = []; renderOpcoesModelo(); atualizarLabelModelos(); atualizarTudo(); }
+
+    function atualizarLabelDeptosMaq() {
+      const lbl = document.getElementById('msMaqDeptoLabel');
+      if (deptosMaqSelecionados.length === DEPTOS.length) lbl.textContent = 'Todos os deptos';
+      else if (!deptosMaqSelecionados.length) lbl.textContent = 'Nenhum depto';
+      else lbl.textContent = deptosMaqSelecionados.join(', ');
+    }
+    function renderOpcoesDeptoMaq() {
+      const cores = getCoresDepto();
+      const container = document.getElementById('msMaqDeptoOptions');
+      container.innerHTML = DEPTOS.map(d => {
+        const checked = deptosMaqSelecionados.includes(d) ? 'checked' : '';
+        return `<label class="ms-option"><input type="checkbox" value="${d}" ${checked} onchange="onDeptoMaqChange(this)" /><span><strong style="color:${cores[d]}">■</strong> ${d}</span></label>`;
+      }).join('');
+    }
+    function onDeptoMaqChange(cb) {
+      if (cb.checked) { if (!deptosMaqSelecionados.includes(cb.value)) deptosMaqSelecionados.push(cb.value); }
+      else deptosMaqSelecionados = deptosMaqSelecionados.filter(d => d !== cb.value);
+      atualizarLabelDeptosMaq();
+      popularFiltrosMaquina(true);
+      atualizarPorMaquina();
+    }
+    function selecionarTodosDeptosMaq() { deptosMaqSelecionados = [...DEPTOS]; renderOpcoesDeptoMaq(); atualizarLabelDeptosMaq(); popularFiltrosMaquina(true); atualizarPorMaquina(); }
+    function limparDeptosMaq() { deptosMaqSelecionados = []; renderOpcoesDeptoMaq(); atualizarLabelDeptosMaq(); popularFiltrosMaquina(true); atualizarPorMaquina(); }
+
+    function atualizarLabelMaqLista() {
+      const lbl = document.getElementById('msMaqNomeLabel');
+      if (!maqDisponiveisCache.length) { lbl.textContent = 'Nenhuma máquina'; return; }
+      if (maqSelecionadas.length === maqDisponiveisCache.length) lbl.textContent = 'Todas as máquinas';
+      else if (!maqSelecionadas.length) lbl.textContent = 'Nenhuma selecionada';
+      else if (maqSelecionadas.length <= 2) lbl.textContent = maqSelecionadas.join(', ');
+      else lbl.textContent = `${maqSelecionadas.length} máquinas selecionadas`;
+    }
+    function renderOpcoesMaqLista() {
+      const container = document.getElementById('msMaqNomeOptions');
+      const termo = (document.getElementById('msMaqNomeBusca')?.value || '').trim().toLowerCase();
+      const filtradas = maqDisponiveisCache.filter(m => m.toLowerCase().includes(termo));
+      if (!filtradas.length) { container.innerHTML = `<div class="ms-empty">Nenhuma máquina encontrada</div>`; return; }
+      container.innerHTML = filtradas.map(maq => {
+        const checked = maqSelecionadas.includes(maq) ? 'checked' : '';
+        return `<label class="ms-option"><input type="checkbox" value="${escapeHtml(maq)}" ${checked} onchange="onMaqListaChange(this)" /><span>${escapeHtml(maq)}</span></label>`;
+      }).join('');
+    }
+    function onMaqListaChange(cb) {
+      if (cb.checked) { if (!maqSelecionadas.includes(cb.value)) maqSelecionadas.push(cb.value); }
+      else maqSelecionadas = maqSelecionadas.filter(m => m !== cb.value);
+      atualizarLabelMaqLista();
+      atualizarPorMaquina();
+    }
+    function selecionarTodasMaqLista() { maqSelecionadas = [...maqDisponiveisCache]; renderOpcoesMaqLista(); atualizarLabelMaqLista(); atualizarPorMaquina(); }
+    function limparMaqLista() { maqSelecionadas = []; renderOpcoesMaqLista(); atualizarLabelMaqLista(); atualizarPorMaquina(); }
+
+    function atualizarLabelModelosMaq() {
+      const lbl = document.getElementById('msMaqModeloLabel');
+      if (!modelosMaqDisponiveisCache.length) { lbl.textContent = 'Nenhum modelo'; return; }
+      if (modelosMaqSelecionados.length === modelosMaqDisponiveisCache.length) lbl.textContent = 'Todos os modelos';
+      else if (!modelosMaqSelecionados.length) lbl.textContent = 'Nenhum selecionado';
+      else if (modelosMaqSelecionados.length === 1) lbl.textContent = modelosMaqSelecionados[0];
+      else lbl.textContent = `${modelosMaqSelecionados.length} modelos selecionados`;
+    }
+    function renderOpcoesModeloMaq() {
+      const container = document.getElementById('msMaqModeloOptions');
+      const termo = (document.getElementById('msMaqModeloBusca')?.value || '').trim().toLowerCase();
+      const filtrados = modelosMaqDisponiveisCache.filter(m => m.toLowerCase().includes(termo));
+      if (!filtrados.length) { container.innerHTML = `<div class="ms-empty">Nenhum modelo encontrado</div>`; return; }
+      container.innerHTML = filtrados.map(nome => {
+        const checked = modelosMaqSelecionados.includes(nome) ? 'checked' : '';
+        return `<label class="ms-option"><input type="checkbox" value="${escapeHtml(nome)}" ${checked} onchange="onModeloMaqChange(this)" /><span>${escapeHtml(nome)}</span></label>`;
+      }).join('');
+    }
+    function onModeloMaqChange(cb) {
+      if (cb.checked) { if (!modelosMaqSelecionados.includes(cb.value)) modelosMaqSelecionados.push(cb.value); }
+      else modelosMaqSelecionados = modelosMaqSelecionados.filter(m => m !== cb.value);
+      atualizarLabelModelosMaq();
+      atualizarPorMaquina();
+    }
+    function selecionarTodosModelosMaq() { modelosMaqSelecionados = [...modelosMaqDisponiveisCache]; renderOpcoesModeloMaq(); atualizarLabelModelosMaq(); atualizarPorMaquina(); }
+    function limparModelosMaq() { modelosMaqSelecionados = []; renderOpcoesModeloMaq(); atualizarLabelModelosMaq(); atualizarPorMaquina(); }
+
+    function classificarRotaExpedicao(tipo) {
+      return normCode(tipo) === 'USI' ? 'USINAGEM' : 'BRUTO_DIRETO';
+    }
+    function passaFiltrosItem(item, busca, dtIni, dtFim, aplicarModelo = true) {
+      if (item.dt && dtIni && item.dt < dtIni) return false;
+      if (item.dt && dtFim && item.dt > dtFim) return false;
+      if (aplicarModelo && modelosInicializados) {
+        if (!modelosSelecionados.length) return false;
+        if (modelosSelecionados.length < modelosDisponiveisCache.length && !modelosSelecionados.includes(item.nome)) return false;
+      }
+      if (busca && !item.cod.toLowerCase().includes(busca) && !item.rawCod.toLowerCase().includes(busca) && !item.nome.toLowerCase().includes(busca)) return false;
+      return true;
+    }
+    function detectarAreaLinha(origemPadrao, row) {
+      if (origemPadrao === 'BP') return 'BP';
+      const dep = String(row['Departamento'] ?? row['Depto'] ?? row['Área'] ?? row['Area'] ?? '').toUpperCase();
+      const maq = String(row['Máquina'] ?? '').toUpperCase();
+      if (dep.includes('BP') || maq.startsWith('BP')) return 'BP';
+      return origemPadrao;
+    }
+    function getGeracaoPorOrigem(origem, busca, dtIni, dtFim, aplicarModelo = true) {
+      return (raw[origem.toLowerCase()] || []).map(r => {
+        const cod = getCode(r, 'Código');
+        const dt = toDateKey(r['Data']);
+        const qtd = parseNum(r['Quantidade']);
+        const pesoDireto = parseNum(r['Peso']);
+        const unit = getPesoUnitario(cod);
+        const peso = pesoDireto !== 0 ? pesoDireto : (qtd !== 0 && unit > 0 ? qtd * unit : 0);
+        const maquina = normNome(r['Máquina']) || 'Sem máquina';
+        const area = detectarAreaLinha(origem.toUpperCase(), r);
+        return { dt, dataFmt: formatDateLabel(dt), area, maquina, cod, rawCod: normCode(r['Código']), nome: getNomeUnificado(cod, r['Modelo'] ?? r['Data.Column4']), qtd, peso };
+      }).filter(x => x.dt && x.cod && passaFiltrosItem(x, busca, dtIni, dtFim, aplicarModelo));
+    }
+    function getExpedicaoFiltrada(busca, dtIni, dtFim, expFiltro = 'TODOS', aplicarModelo = true) {
+      return raw.exp.map(r => {
+        const cod = getCode(r, 'PRODUTO');
+        const dt = toDateKey(r['DATA MOV.']);
+        const tipo = normCode(r['TIPO']);
+        const rota = classificarRotaExpedicao(tipo);
+        return {
+          dt, dataFmt: formatDateLabel(dt), tipo, rota,
+          rotaExp: rota === 'USINAGEM' ? 'Usinagem' : 'Bruto Direto',
+          cod, rawCod: normCode(r['PRODUTO']),
+          nome: getNomeUnificado(cod, r['DESCRICAO']),
+          qtd: parseNum(r['QUANTIDADE']),
+          peso: parseNum(r['PESO TOTAL']),
+          valor: parseNum(r['VALOR'])
+        };
+      }).filter(x => {
+        if (!x.dt || !x.cod) return false;
+        if (expFiltro === 'USINAGEM' && x.rota !== 'USINAGEM') return false;
+        if (expFiltro === 'BRUTO_DIRETO' && x.rota !== 'BRUTO_DIRETO') return false;
+        return passaFiltrosItem(x, busca, dtIni, dtFim, aplicarModelo);
+      });
+    }
+    function getRefugoFiltrado(busca, dtIni, dtFim, aplicarModelo = true) {
+      return raw.ref.map(r => {
+        const cod = getCode(r, 'Código');
+        const dt = toDateKey(r['Data']);
+        const qtd = parseNum(r['Quantidade']);
+        const modulo = normNome(r['Módulo de Falha']);
+        const afetaBool = r['Afeta Indicador'] === true || String(r['Afeta Indicador']).toLowerCase() === 'true';
+        return { dt, dataFmt: formatDateLabel(dt), depto: normNome(r['Departamento']), modulo, afetaBool, afeta: afetaBool ? 'Sim' : 'Não', cod, rawCod: normCode(r['Código']), nome: getNomeUnificado(cod, r['Descrição']), qtd, peso: qtd * getPesoUnitario(cod) };
+      }).filter(x => x.dt && x.cod && passaFiltrosItem(x, busca, dtIni, dtFim, aplicarModelo));
+    }
+
+    function popularFiltroModelo(marcarTodos = false) {
+      const nomes = new Set();
+      [
+        ...getGeracaoPorOrigem('FSG', '', '', '', false),
+        ...getGeracaoPorOrigem('FSP', '', '', '', false),
+        ...getGeracaoPorOrigem('USI', '', '', '', false),
+        ...getGeracaoPorOrigem('BP', '', '', '', false),
+        ...getExpedicaoFiltrada('', '', '', 'TODOS', false),
+        ...getRefugoFiltrado('', '', '', false)
+      ].forEach(i => { if (i.nome) nomes.add(i.nome); });
+      modelosDisponiveisCache = [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+      if (marcarTodos || !modelosInicializados) {
+        modelosSelecionados = [...modelosDisponiveisCache];
+        modelosInicializados = true;
+      } else {
+        modelosSelecionados = modelosSelecionados.filter(m => modelosDisponiveisCache.includes(m));
+      }
+      renderOpcoesModelo();
+      atualizarLabelModelos();
+    }
+
+    function popularFiltrosMaquina(marcarTodos = false) {
+      const dtIni = document.getElementById('maqDataInicio').value;
+      const dtFim = document.getElementById('maqDataFim').value;
+      const base = [
+        ...getGeracaoPorOrigem('FSG', '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('FSP', '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('BP',  '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('USI', '', dtIni, dtFim, false)
+      ].filter(item => deptosMaqSelecionados.includes(item.area));
+
+      const maqs = new Set();
+      const mods = new Set();
+      base.forEach(i => {
+        if (i.maquina) maqs.add(i.maquina);
+        if (i.nome) mods.add(i.nome);
+      });
+
+      maqDisponiveisCache = [...maqs].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+      modelosMaqDisponiveisCache = [...mods].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+
+      if (marcarTodos || !maqInicializadas) {
+        maqSelecionadas = [...maqDisponiveisCache];
+        maqInicializadas = true;
+      } else {
+        maqSelecionadas = maqSelecionadas.filter(m => maqDisponiveisCache.includes(m));
+      }
+
+      if (marcarTodos || !modelosMaqInicializados) {
+        modelosMaqSelecionados = [...modelosMaqDisponiveisCache];
+        modelosMaqInicializados = true;
+      } else {
+        modelosMaqSelecionados = modelosMaqSelecionados.filter(m => modelosMaqDisponiveisCache.includes(m));
+      }
+
+      renderOpcoesMaqLista();
+      atualizarLabelMaqLista();
+      renderOpcoesModeloMaq();
+      atualizarLabelModelosMaq();
+    }
+
+    function onMaqPeriodoChange() {
+      popularFiltrosMaquina(true);
+      atualizarPorMaquina();
+    }
+
+    function limparFiltros() {
+      deptosDataSelecionados = [...DEPTOS];
+      document.getElementById('msModeloBusca').value = '';
+      document.getElementById('codigoBusca').value = '';
+      document.getElementById('expedicaoFiltro').value = 'TODOS';
+      aplicarJanelaDataPadrao();
+      renderOpcoesDeptoData();
+      atualizarLabelDeptosData();
+      popularFiltroModelo(true);
+      atualizarTudo();
+    }
+
+    function limparFiltrosMaquina() {
+      deptosMaqSelecionados = [...DEPTOS];
+      document.getElementById('maqBusca').value = '';
+      document.getElementById('msMaqNomeBusca').value = '';
+      document.getElementById('msMaqModeloBusca').value = '';
+      aplicarJanelaMaquinaPadrao();
+      renderOpcoesDeptoMaq();
+      atualizarLabelDeptosMaq();
+      popularFiltrosMaquina(true);
+      atualizarPorMaquina();
+    }
+
+    function somarCampo(lista, campo) { return lista.reduce((a, i) => a + parseNum(i[campo]), 0); }
+    function somarPorDia(lista, campo) {
+      const m = {};
+      lista.forEach(i => { m[i.dt] = (m[i.dt] || 0) + parseNum(i[campo]); });
+      return m;
+    }
+
+    function setModoGrafico(modo) {
+      modoGrafico = modo;
+      document.getElementById('btnModoQtd').classList.toggle('active', modo === 'qtd');
+      document.getElementById('btnModoPeso').classList.toggle('active', modo === 'peso');
+      atualizarTudo();
+    }
+    function onSwitchRotulosChange(cb) {
+      rotulosMasterAtivo = Boolean(cb.checked);
+      document.getElementById('switchRotulosWrap').classList.toggle('active', rotulosMasterAtivo);
+      sincronizarLegendasGlobais();
+      if (chartUnificado) chartUnificado.update();
+    }
+    function toggleSerieGlobal(idx) {
+      visGlobal[idx] = !visGlobal[idx];
+      sincronizarLegendasGlobais();
+      if (chartUnificado) { chartUnificado.setDatasetVisibility(idx, visGlobal[idx]); chartUnificado.update(); }
+    }
+    function toggleRotuloGlobal(idx) {
+      rotGlobal[idx] = !rotGlobal[idx];
+      if (rotGlobal[idx] && !rotulosMasterAtivo) {
+        rotulosMasterAtivo = true;
+        document.getElementById('switchRotulos').checked = true;
+        document.getElementById('switchRotulosWrap').classList.add('active');
+      }
+      sincronizarLegendasGlobais();
+      if (chartUnificado) chartUnificado.update();
+    }
+    function sincronizarLegendasGlobais() {
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`legItem-${i}`)?.classList.toggle('hidden-series', !visGlobal[i]);
+        const ativo = rotulosMasterAtivo && rotGlobal[i];
+        const lbl = document.getElementById(`legLbl-${i}`);
+        lbl?.classList.toggle('labels-on', ativo);
+        lbl?.classList.toggle('labels-off', !ativo);
+      });
+    }
+
+    const pluginRotulosUnificado = {
+      id: 'rotulosUnificado',
+      afterDatasetsDraw(chart) {
+        if (!rotulosMasterAtivo) return;
+        const { ctx } = chart;
+        chart.data.datasets.forEach((ds, idx) => {
+          if (!chart.isDatasetVisible(idx) || !rotGlobal[idx]) return;
+          const meta = chart.getDatasetMeta(idx);
+          if (!meta || meta.hidden) return;
+          const isLine = ds.type === 'line';
+          ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          meta.data.forEach((el, i) => {
+            const val = Number(ds.data[i] || 0);
+            if (val <= 0) return;
+            const txt = modoGrafico === 'peso'
+              ? val.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+              : fmtInt(val);
+            const pos = el.tooltipPosition();
+            const x = pos.x;
+            let y = isLine ? pos.y - 13 : el.y + 12;
+            if (isLine && y < chart.chartArea.top + 8) y = pos.y + 14;
+            ctx.font = '600 9.5px sans-serif';
+            const w = ctx.measureText(txt).width + 8;
+            ctx.fillStyle = isLine ? 'rgba(22,163,74,0.92)' : 'rgba(15,23,42,0.82)';
+            ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7.5, w, 15, 4); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(txt, x, y + 0.5);
+          });
+          ctx.restore();
+        });
+      }
+    };
+
+    function setModoMaquina(modo) {
+      modoMaquina = modo;
+      document.getElementById('btnMaqQtd').classList.toggle('active', modo === 'qtd');
+      document.getElementById('btnMaqPeso').classList.toggle('active', modo === 'peso');
+      atualizarPorMaquina();
+    }
+    function setModoOrdemMaq(modo) {
+      modoOrdemMaq = modo === 'alf' ? 'alf' : 'top';
+      document.getElementById('btnModoTop').classList.toggle('active', modoOrdemMaq === 'top');
+      document.getElementById('btnModoAlf').classList.toggle('active', modoOrdemMaq === 'alf');
+      atualizarPorMaquina();
+    }
+    function onSwitchRotulosMaqChange(cb) {
+      rotulosMaqAtivo = Boolean(cb.checked);
+      document.getElementById('switchRotulosMaqWrap').classList.toggle('active', rotulosMaqAtivo);
+      if (chartMaq) chartMaq.update();
+    }
+
+    function alinharListaModelosComBarras(chart, containerEl, maquinasLista) {
+      const area = chart?.chartArea;
+      const meta = chart?.getDatasetMeta?.(0);
+      if (!area || !meta?.data?.length || !maquinasLista?.length) return;
+
+      let maxH = 60;
+      const html = maquinasLista.map((m, i) => {
+        const bar = meta.data[i];
+        if (!bar) return '';
+        const step = meta.data.length > 1
+          ? Math.abs(meta.data[1].x - meta.data[0].x)
+          : (area.right - area.left);
+        const colW = Math.max(76, Math.floor(step - 4));
+        const left = bar.x - colW / 2;
+
+        const mods = [...m.modelos.values()].sort((a, b) => b.qtd - a.qtd);
+        const exibidos = mods.slice(0, 6);
+        const extra = mods.length > 6 ? `<li style="opacity:0.7;">+${mods.length - 6} modelos</li>` : '';
+        const itens = exibidos.map(p => `<li>${escapeHtml(p.nome)}</li>`).join('') + extra;
+
+        return `
+          <div class="maquina-model-col" style="left:${left}px; width:${colW}px;">
+            <div class="maquina-model-name" title="${escapeHtml(m.maquina)}">${escapeHtml(m.maquina)}</div>
+            <ul class="maquina-model-list">${itens}</ul>
+          </div>
+        `;
+      }).join('');
+
+      containerEl.style.width = `${chart.width}px`;
+      containerEl.innerHTML = html;
+
+      containerEl.querySelectorAll('.maquina-model-col').forEach(col => {
+        if (col.offsetHeight > maxH) maxH = col.offsetHeight;
+      });
+      containerEl.style.height = `${maxH + 14}px`;
+    }
+
+    const pluginRotulosMaq = {
+      id: 'rotulosMaq',
+      afterDatasetsDraw(chart) {
+        if (!rotulosMaqAtivo) return;
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || meta.hidden) return;
+        const ds = chart.data.datasets[0];
+        const isDark = document.body.classList.contains('dark-mode');
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.font = '700 10px sans-serif';
+        ctx.fillStyle = isDark ? '#e6edf5' : '#0f172a';
+        meta.data.forEach((bar, i) => {
+          const val = Number(ds.data[i] || 0);
+          if (val <= 0) return;
+          const txt = modoMaquina === 'peso'
+            ? val.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+            : fmtInt(val);
+          ctx.fillText(txt, bar.x, bar.y - 4);
+        });
+        ctx.restore();
+      },
+      afterRender(chart) {
+        const modelsRowEl = document.getElementById('maqModelsRow');
+        if (modelsRowEl && listaMaqAtualCache.length) {
+          alinharListaModelosComBarras(chart, modelsRowEl, listaMaqAtualCache);
+        }
+      }
+    };
+
+    function setTabelaAtiva(tbl, btn) {
+      tabelaAtiva = tbl;
+      document.querySelectorAll('.t-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderTabelaAtiva();
+    }
+    function getColunasOrdenadasDaAba(tbl) {
+      const defs = COLUNAS_POR_ABA[tbl] || [];
+      const map = new Map(defs.map(c => [c.key, c]));
+      return (ordemColunasPorAba[tbl] || []).map(k => map.get(k)).filter(Boolean);
+    }
+    function ordenarLinhasDaAba(rows, tbl) {
+      const sort = sortStatePorAba[tbl];
+      if (!sort?.key || !sort?.dir) return [...rows];
+      const col = (COLUNAS_POR_ABA[tbl] || []).find(c => c.key === sort.key);
+      const mult = sort.dir === 'asc' ? 1 : -1;
+      return [...rows].sort((a, b) => {
+        if (col?.type === 'number') return (parseNum(a[sort.key]) - parseNum(b[sort.key])) * mult;
+        return String(a[sort.key] ?? '').localeCompare(String(b[sort.key] ?? ''), 'pt-BR', { numeric: true }) * mult;
+      });
+    }
+    function renderTabelaGenerica(containerId, tblKey, baseRows, tableId, onAfterChange) {
+      const container = document.getElementById(containerId);
+      if (!baseRows.length) {
+        container.innerHTML = `<div class="empty-tbl">Nenhum registro encontrado para os filtros selecionados.</div>`;
+        return;
+      }
+      const cols = getColunasOrdenadasDaAba(tblKey);
+      const rows = ordenarLinhasDaAba(baseRows, tblKey);
+      const sort = sortStatePorAba[tblKey];
+      const thead = cols.map(c => {
+        const isSorted = sort.key === c.key && sort.dir;
+        const icon = !isSorted ? '⇅' : (sort.dir === 'asc' ? '▲' : '▼');
+        return `<th data-col-key="${c.key}" draggable="true" class="${isSorted ? 'sorted' : ''}"><span class="th-inner"><span>${escapeHtml(c.label)}</span><span class="sort-icon">${icon}</span></span></th>`;
+      }).join('');
+      const tbody = rows.map(r => `<tr>${cols.map(c => `<td>${escapeHtml(c.fmt(r))}</td>`).join('')}</tr>`).join('');
+      container.innerHTML = `<table id="${tableId}"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
+
+      document.querySelectorAll(`#${tableId} thead th`).forEach(th => {
+        const colKey = th.getAttribute('data-col-key');
+        th.addEventListener('click', () => {
+          if (didDragCol) { didDragCol = false; return; }
+          const cur = sortStatePorAba[tblKey];
+          sortStatePorAba[tblKey] = cur.key !== colKey ? { key: colKey, dir: 'asc' } : (cur.dir === 'asc' ? { key: colKey, dir: 'desc' } : { key: null, dir: null });
+          onAfterChange();
+        });
+        th.addEventListener('dragstart', e => { draggedColKey = colKey; didDragCol = true; th.classList.add('dragging'); e.dataTransfer?.setData('text/plain', colKey); });
+        th.addEventListener('dragover', e => { e.preventDefault(); if (draggedColKey && draggedColKey !== colKey) th.classList.add('drag-over'); });
+        th.addEventListener('dragleave', () => th.classList.remove('drag-over'));
+        th.addEventListener('drop', e => {
+          e.preventDefault();
+          const fromKey = draggedColKey || e.dataTransfer?.getData('text/plain');
+          if (fromKey && fromKey !== colKey) {
+            const ord = [...ordemColunasPorAba[tblKey]];
+            const fi = ord.indexOf(fromKey), ti = ord.indexOf(colKey);
+            if (fi > -1 && ti > -1) { ord.splice(fi, 1); ord.splice(ti, 0, fromKey); ordemColunasPorAba[tblKey] = ord; onAfterChange(); }
+          }
+          draggedColKey = null;
+        });
+        th.addEventListener('dragend', () => { draggedColKey = null; setTimeout(() => { didDragCol = false; }, 0); });
+      });
+    }
+    function renderTabelaAtiva() {
+      renderTabelaGenerica('tabelaDetalheContainer', tabelaAtiva, tabelasFiltradasCache[tabelaAtiva] || [], 'detalheTabela', renderTabelaAtiva);
+    }
+    function renderTabelaMaquina() {
+      renderTabelaGenerica('tabelaMaquinaContainer', 'maquina', maquinaFiltradaCache, 'maquinaTabela', renderTabelaMaquina);
+    }
+
+    function exportarParaExcel() {
+      const wb = XLSX.utils.book_new();
+      ABAS_EXPORTACAO.forEach(({ key, sheetName }) => {
+        const cols = getColunasOrdenadasDaAba(key);
+        const rows = ordenarLinhasDaAba(tabelasFiltradasCache[key] || [], key).map(r => {
+          const o = {};
+          cols.forEach(c => { o[c.label] = c.rawVal(r); });
+          return o;
+        });
+        const ws = rows.length ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([cols.map(c => c.label)]);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+      });
+      XLSX.writeFile(wb, `MANUFATURA_POR_DATA_WETZEL_${hojeLocalIso()}.xlsx`);
+    }
+
+    function exportarMaquinaExcel() {
+      const wb = XLSX.utils.book_new();
+      const dtIni = document.getElementById('maqDataInicio').value || hojeLocalIso();
+      const dtFim = document.getElementById('maqDataFim').value || hojeLocalIso();
+
+      const cols = getColunasOrdenadasDaAba('maquina');
+      const rows = ordenarLinhasDaAba(maquinaFiltradaCache, 'maquina').map(r => {
+        const o = {};
+        cols.forEach(c => { o[c.label] = c.rawVal(r); });
+        return o;
+      });
+      const wsDet = rows.length ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([cols.map(c => c.label)]);
+      XLSX.utils.book_append_sheet(wb, wsDet, 'Gerações Máquina');
+
+      const resumoMap = new Map();
+      maquinaFiltradaCache.forEach(r => {
+        const chave = `${r.area}||${r.maquina}||${r.rawCod}`;
+        const cur = resumoMap.get(chave) || {
+          'Departamento': r.area, 'Máquina': r.maquina,
+          'Código': r.rawCod, 'Modelo': r.nome, 'Quantidade (pçs)': 0, 'Peso (kg)': 0
+        };
+        cur['Quantidade (pçs)'] += parseNum(r.qtd);
+        cur['Peso (kg)'] += parseNum(r.peso);
+        resumoMap.set(chave, cur);
+      });
+      const resumoRows = [...resumoMap.values()].map(o => ({ ...o, 'Peso (kg)': Number(o['Peso (kg)'].toFixed(2)) }));
+      const wsRes = resumoRows.length
+        ? XLSX.utils.json_to_sheet(resumoRows)
+        : XLSX.utils.aoa_to_sheet([['Departamento', 'Máquina', 'Código', 'Modelo', 'Quantidade (pçs)', 'Peso (kg)']]);
+      XLSX.utils.book_append_sheet(wb, wsRes, 'Resumo Máquinas');
+
+      XLSX.writeFile(wb, `MANUFATURA_POR_MAQUINA_WETZEL_${dtIni}_a_${dtFim}.xlsx`);
+    }
+
+    function atualizarTudo() {
+      const busca = document.getElementById('codigoBusca').value.trim().toLowerCase();
+      const expFiltro = document.getElementById('expedicaoFiltro').value;
+      const dtIni = document.getElementById('dataInicio').value;
+      const dtFim = document.getElementById('dataFim').value;
+
+      const fsgRows = getGeracaoPorOrigem('FSG', busca, dtIni, dtFim, true);
+      const fspRows = getGeracaoPorOrigem('FSP', busca, dtIni, dtFim, true);
+      const bpRows  = getGeracaoPorOrigem('BP',  busca, dtIni, dtFim, true);
+      const usiRows = getGeracaoPorOrigem('USI', busca, dtIni, dtFim, true);
+      const refRows = getRefugoFiltrado(busca, dtIni, dtFim, true);
+      const expRows = getExpedicaoFiltrada(busca, dtIni, dtFim, expFiltro, true);
+
+      const refIndRows = refRows.filter(r => r.afetaBool);
+      const refUsiRows = refIndRows.filter(r => String(r.modulo || '').trim().toUpperCase().startsWith('U'));
+      const refFundRows = refIndRows.filter(r => !String(r.modulo || '').trim().toUpperCase().startsWith('U'));
+
+      tabelasFiltradasCache = { fsg: fsgRows, fsp: fspRows, bp: bpRows, usi: usiRows, ref: refRows, exp: expRows };
+      ['fsg', 'fsp', 'bp', 'usi', 'ref', 'exp'].forEach(k => { document.getElementById(`cnt-${k}`).textContent = tabelasFiltradasCache[k].length; });
+      renderTabelaAtiva();
+
+      const fundRows = [
+        ...(deptosDataSelecionados.includes('FSG') ? fsgRows : []),
+        ...(deptosDataSelecionados.includes('FSP') ? fspRows : []),
+        ...(deptosDataSelecionados.includes('BP')  ? bpRows  : [])
+      ];
+      const usiAtivos = deptosDataSelecionados.includes('USI') ? usiRows : [];
+
+      const isPeso = modoGrafico === 'peso';
+      const metrica = isPeso ? 'peso' : 'qtd';
+      const sufixo = isPeso ? 'kg' : 'pçs';
+
+      const totFund = somarCampo(fundRows, metrica);
+      const totUsi = somarCampo(usiAtivos, metrica);
+      const totExp = somarCampo(expRows, metrica);
+      const totRefFund = somarCampo(refFundRows, metrica);
+      const totRefUsi = somarCampo(refUsiRows, metrica);
+
+      document.getElementById('kpiFundMain').textContent = isPeso ? fmtPeso(totFund) : fmtQtd(totFund);
+      document.getElementById('kpiFundSub').textContent = isPeso ? fmtQtd(somarCampo(fundRows, 'qtd')) : fmtPeso(somarCampo(fundRows, 'peso'));
+      document.getElementById('kpiRefFundVal').textContent = isPeso ? fmtPeso(totRefFund) : fmtQtd(totRefFund);
+      document.getElementById('kpiRefFundPct').textContent = fmtPct1(totRefFund, totFund);
+
+      document.getElementById('kpiUsiMain').textContent = isPeso ? fmtPeso(totUsi) : fmtQtd(totUsi);
+      document.getElementById('kpiUsiSub').textContent = isPeso ? fmtQtd(somarCampo(usiAtivos, 'qtd')) : fmtPeso(somarCampo(usiAtivos, 'peso'));
+      document.getElementById('kpiRefUsiVal').textContent = isPeso ? fmtPeso(totRefUsi) : fmtQtd(totRefUsi);
+      document.getElementById('kpiRefUsiPct').textContent = fmtPct1(totRefUsi, totUsi);
+
+      document.getElementById('kpiExpMain').textContent = isPeso ? fmtPeso(totExp) : fmtQtd(totExp);
+      document.getElementById('kpiExpSub').textContent = isPeso ? fmtQtd(somarCampo(expRows, 'qtd')) : fmtPeso(somarCampo(expRows, 'peso'));
+
+      const mFund = somarPorDia(fundRows, metrica);
+      const mUsi = somarPorDia(usiAtivos, metrica);
+      const mExp = somarPorDia(expRows, metrica);
+      const datas = gerarListaDatasIntervalo(dtIni, dtFim, [...Object.keys(mFund), ...Object.keys(mUsi), ...Object.keys(mExp)]);
+      const sFund = datas.map(d => Number((mFund[d] || 0).toFixed(2)));
+      const sUsi = datas.map(d => Number((mUsi[d] || 0).toFixed(2)));
+      const sExp = datas.map(d => Number((mExp[d] || 0).toFixed(2)));
+
+      if (chartUnificado) chartUnificado.destroy();
+      const ctx = document.getElementById('chartUnificado').getContext('2d');
+      const isDark = document.body.classList.contains('dark-mode');
+
+      chartUnificado = new Chart(ctx, {
+        data: {
+          labels: datas.map(formatDateLabel),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Fundição (FSP + FSG + BP)',
+              data: sFund,
+              hidden: !visGlobal[0],
+              backgroundColor: isDark ? '#6d659c' : '#5b538a',
+              borderRadius: 3,
+              order: 2
+            },
+            {
+              type: 'bar',
+              label: 'Usinagem (USI)',
+              data: sUsi,
+              hidden: !visGlobal[1],
+              backgroundColor: '#94a3b8',
+              borderRadius: 3,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Expedição',
+              data: sExp,
+              hidden: !visGlobal[2],
+              borderColor: isDark ? '#22c55e' : '#16a34a',
+              backgroundColor: isDark ? '#22c55e' : '#16a34a',
+              borderWidth: 2.6,
+              pointRadius: 3.5,
+              tension: 0.2,
+              order: 1
+            }
+          ]
+        },
+        plugins: [pluginRotulosUnificado],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => `${c.dataset.label}: ${isPeso ? fmtDec(c.parsed.y) : fmtInt(c.parsed.y)} ${sufixo}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: isDark ? '#94a3b8' : '#334155', maxRotation: 0, autoSkip: false },
+              grid: { color: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)' }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: isDark ? '#94a3b8' : '#334155', callback: v => fmtInt(v) },
+              grid: { color: isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)' }
+            }
+          }
+        }
+      });
+
+      sincronizarLegendasGlobais();
+    }
+
+    function atualizarPorMaquina() {
+      const dtIni = document.getElementById('maqDataInicio').value;
+      const dtFim = document.getElementById('maqDataFim').value;
+      const busca = document.getElementById('maqBusca').value.trim().toLowerCase();
+
+      const todas = [
+        ...getGeracaoPorOrigem('FSP', '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('BP',  '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('FSG', '', dtIni, dtFim, false),
+        ...getGeracaoPorOrigem('USI', '', dtIni, dtFim, false)
+      ];
+
+      maquinaFiltradaCache = todas.filter(item => {
+        if (!deptosMaqSelecionados.includes(item.area)) return false;
+        if (maqInicializadas) {
+          if (!maqSelecionadas.length) return false;
+          if (maqSelecionadas.length < maqDisponiveisCache.length && !maqSelecionadas.includes(item.maquina)) return false;
+        }
+        if (modelosMaqInicializados) {
+          if (!modelosMaqSelecionados.length) return false;
+          if (modelosMaqSelecionados.length < modelosMaqDisponiveisCache.length && !modelosMaqSelecionados.includes(item.nome)) return false;
+        }
+        if (busca) {
+          const alvo = `${item.maquina} ${item.cod} ${item.rawCod} ${item.nome} ${item.area}`.toLowerCase();
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      const fundMaqRows = maquinaFiltradaCache.filter(i => i.area !== 'USI');
+      const usiMaqRows = maquinaFiltradaCache.filter(i => i.area === 'USI');
+
+      const maquinasMap = new Map();
+      const modelosSet = new Set();
+
+      maquinaFiltradaCache.forEach(item => {
+        const key = `${item.area}||${item.maquina}`;
+        if (!maquinasMap.has(key)) {
+          maquinasMap.set(key, {
+            area: item.area,
+            maquina: item.maquina,
+            totalQtd: 0,
+            totalPeso: 0,
+            modelos: new Map()
+          });
+        }
+        const m = maquinasMap.get(key);
+        m.totalQtd += parseNum(item.qtd);
+        m.totalPeso += parseNum(item.peso);
+        modelosSet.add(item.nome);
+
+        const pKey = item.rawCod || item.nome;
+        if (!m.modelos.has(pKey)) m.modelos.set(pKey, { cod: item.rawCod, nome: item.nome, qtd: 0, peso: 0 });
+        const p = m.modelos.get(pKey);
+        p.qtd += parseNum(item.qtd);
+        p.peso += parseNum(item.peso);
+      });
+
+      const isPeso = modoMaquina === 'peso';
+      const metrica = isPeso ? 'peso' : 'qtd';
+
+      const totFund = somarCampo(fundMaqRows, metrica);
+      const totUsi = somarCampo(usiMaqRows, metrica);
+
+      document.getElementById('kpiMaqFundMain').textContent = isPeso ? fmtPeso(totFund) : fmtQtd(totFund);
+      document.getElementById('kpiMaqFundSub').textContent = isPeso ? fmtQtd(somarCampo(fundMaqRows, 'qtd')) : fmtPeso(somarCampo(fundMaqRows, 'peso'));
+
+      document.getElementById('kpiMaqUsiMain').textContent = isPeso ? fmtPeso(totUsi) : fmtQtd(totUsi);
+      document.getElementById('kpiMaqUsiSub').textContent = isPeso ? fmtQtd(somarCampo(usiMaqRows, 'qtd')) : fmtPeso(somarCampo(usiMaqRows, 'peso'));
+
+      document.getElementById('kpiMaqAtivas').textContent = fmtInt(maquinasMap.size);
+      document.getElementById('kpiMaqModelosSub').textContent = `${fmtInt(modelosSet.size)} modelos produzidos • ${fmtInt(maquinaFiltradaCache.length)} lançamentos`;
+      document.getElementById('maqTableCount').textContent = maquinaFiltradaCache.length;
+
+      let listaMaq = [...maquinasMap.values()];
+      const totalMaq = listaMaq.length;
+
+      if (modoOrdemMaq === 'top') {
+        listaMaq.sort((a, b) => isPeso ? b.totalPeso - a.totalPeso : b.totalQtd - a.totalQtd);
+        if (listaMaq.length > 10) {
+          const top10 = listaMaq.slice(0, 10);
+          const resto = listaMaq.slice(10);
+          const outrasModelos = new Map();
+          let outrasQtd = 0;
+          let outrasPeso = 0;
+          resto.forEach(m => {
+            outrasQtd += m.totalQtd;
+            outrasPeso += m.totalPeso;
+            m.modelos.forEach((val, k) => {
+              if (!outrasModelos.has(k)) outrasModelos.set(k, { ...val });
+              else {
+                const cur = outrasModelos.get(k);
+                cur.qtd += val.qtd;
+                cur.peso += val.peso;
+              }
+            });
+          });
+          top10.push({
+            area: 'OUTRAS',
+            maquina: `Outras (${resto.length})`,
+            totalQtd: outrasQtd,
+            totalPeso: outrasPeso,
+            modelos: outrasModelos
+          });
+          listaMaq = top10;
+        }
+      } else {
+        listaMaq.sort((a, b) => a.maquina.localeCompare(b.maquina, 'pt-BR', { numeric: true }));
+      }
+
+      listaMaqAtualCache = listaMaq;
+
+      const periodoLabel = dtIni === dtFim
+        ? formatDateBRFull(dtIni)
+        : `${formatDateBRFull(dtIni)} a ${formatDateBRFull(dtFim)}`;
+
+      document.getElementById('maqGraficoTitulo').textContent =
+        modoOrdemMaq === 'top' && totalMaq > 10
+          ? `Produção por Máquina — ${periodoLabel} (Top 10 + Outras)`
+          : `Produção por Máquina — ${periodoLabel} (${totalMaq} ${totalMaq === 1 ? 'máquina' : 'máquinas'})`;
+
+      const emptyEl = document.getElementById('maqChartEmpty');
+      const scrollEl = document.getElementById('maqChartScroll');
+      const stageEl = document.getElementById('maqChartStage');
+      const modelsRowEl = document.getElementById('maqModelsRow');
+
+      if (!listaMaq.length) {
+        emptyEl.classList.remove('hidden');
+        scrollEl.classList.add('hidden');
+        modelsRowEl.innerHTML = '';
+        if (chartMaq) { chartMaq.destroy(); chartMaq = null; }
+      } else {
+        emptyEl.classList.add('hidden');
+        scrollEl.classList.remove('hidden');
+
+        const larguraCalculada = Math.max(scrollEl.clientWidth || 720, listaMaq.length * 108);
+        stageEl.style.width = `${larguraCalculada}px`;
+
+        const cores = getCoresDepto();
+        if (chartMaq) chartMaq.destroy();
+        const ctx = document.getElementById('chartPorMaquina').getContext('2d');
+        const isDark = document.body.classList.contains('dark-mode');
+
+        chartMaq = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: listaMaq.map(m => m.maquina),
+            datasets: [{
+              label: isPeso ? 'Peso (kg)' : 'Quantidade (pçs)',
+              data: listaMaq.map(m => Number((isPeso ? m.totalPeso : m.totalQtd).toFixed(2))),
+              backgroundColor: listaMaq.map(m => cores[m.area] || cores.USI),
+              borderRadius: 5,
+              maxBarThickness: 62
+            }]
+          },
+          plugins: [pluginRotulosMaq],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 24, left: 0, right: 0 } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: items => {
+                    const m = listaMaq[items[0].dataIndex];
+                    return m.area === 'OUTRAS' ? m.maquina : `${m.maquina} (${m.area})`;
+                  },
+                  label: item => {
+                    const m = listaMaq[item.dataIndex];
+                    return `Total: ${fmtQtd(m.totalQtd)} | ${fmtPeso(m.totalPeso)}`;
+                  },
+                  afterLabel: item => {
+                    const m = listaMaq[item.dataIndex];
+                    const mods = [...m.modelos.values()].sort((a, b) => b.qtd - a.qtd);
+                    return mods.slice(0, 8).map(p => `• ${p.nome}: ${fmtQtd(p.qtd)} / ${fmtPeso(p.peso)}`);
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: isDark ? '#cbd5e1' : '#334155', maxRotation: 0, minRotation: 0, autoSkip: false },
+                grid: { display: false }
+              },
+              y: {
+                display: true,
+                beginAtZero: true,
+                ticks: { color: isDark ? '#94a3b8' : '#334155', callback: v => fmtInt(v) },
+                grid: { color: isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)' }
+              }
+            }
+          }
+        });
+      }
+
+      renderTabelaMaquina();
+    }
+
+    async function iniciarManufaturaProtegida() {
+      const gate = document.getElementById('authGateBox');
+      const loading = document.getElementById('loadingBox');
+      sincronizarSessaoPersistente();
+
+      try {
+        const res = await WETZEL_AUTH.avaliarAcesso('manufatura');
+        renderUserBar(res.sessao);
+
+        if (res.status === 'unauthenticated') {
+          loading.classList.add('hidden');
+          gate.classList.remove('hidden');
+          document.getElementById('authGateTitle').textContent = 'Login necessário';
+          document.getElementById('authGateMsg').textContent = 'Faça login com sua conta Google para abrir o módulo Manufatura.';
+          await WETZEL_AUTH.renderizarBotaoGoogle('authGateGsi', () => { persistirSessaoAtual(); iniciarManufaturaProtegida(); });
+          return;
+        }
+
+        persistirSessaoAtual();
+        if (!res.permitido) {
+          loading.classList.add('hidden');
+          gate.classList.remove('hidden');
+          document.getElementById('authGateGsi').innerHTML = '';
+          document.getElementById('authGateTitle').textContent = 'Acesso negado ao módulo';
+          document.getElementById('authGateMsg').textContent = `A conta ${res.sessao.email} não possui permissão para o módulo Manufatura.`;
+          return;
+        }
+
+        gate.classList.add('hidden');
+        await carregarDados();
+      } catch (err) {
+        console.error(err);
+        loading.classList.add('hidden');
+        gate.classList.remove('hidden');
+        document.getElementById('authGateTitle').textContent = 'Falha na validação';
+        document.getElementById('authGateMsg').textContent = 'Não foi possível verificar permissoes.txt no GitHub agora.';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      aplicarTema(detectarTemaDispositivo(), false);
+      iniciarManufaturaProtegida();
+    });
+  </script>
+</body>
+</html>

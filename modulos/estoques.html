@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estoques | Joinville</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/favicon.png" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/auth.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f4f7fa;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --muted: #475569;
+      --wetzel-red: #b91c1c;
+      --wetzel-red-dark: #7f1d1d;
+      --wetzel-navy: #1e293b;
+      --cat-fundicao: #5b538a;
+      --cat-wip: #0284c7;
+      --cat-expedicao: #16a34a;
+      --cat-outros: #64748b;
+      --pareto-line: #64748b;
+      --online-dot: #16a34a;
+    }
+
+    body.dark-mode {
+      --bg: #0b111a;
+      --surface: #121b27;
+      --surface-2: #1a2535;
+      --border: #2a394d;
+      --border-strong: #415570;
+      --text: #e6edf5;
+      --muted: #94a3b8;
+      --wetzel-red: #dc2626;
+      --wetzel-red-dark: #fca5a5;
+      --wetzel-navy: #e2e8f0;
+      --cat-fundicao: #9b94c9;
+      --cat-wip: #38bdf8;
+      --cat-expedicao: #22c55e;
+      --cat-outros: #94a3b8;
+      --pareto-line: #94a3b8;
+      --online-dot: #22c55e;
+    }
+
+    body.dark-mode .btn-nav:hover { background: #223146; }
+    body.dark-mode .btn-export { background: rgba(22, 163, 74, 0.18); color: #86efac; border-color: #22c55e; }
+    body.dark-mode .btn-export:hover { background: rgba(22, 163, 74, 0.28); }
+    body.dark-mode .btn-clear-compact { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    body.dark-mode .btn-clear-compact:hover { background: #b91c1c; }
+    body.dark-mode .t-tab.active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    body.dark-mode th {
+      background: #1e293b;
+      color: #f8fafc;
+      border-bottom: 2px solid #38bdf8;
+      box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 36px;
+      max-width: 1180px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding: 14px 18px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 4px solid var(--wetzel-red); border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 8px; object-fit: contain;
+      background: var(--surface-2); border: 1px solid var(--border); padding: 3px; flex-shrink: 0;
+    }
+    .title-row { display: flex; align-items: center; gap: 8px; }
+    .online-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--online-dot);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.01em; color: var(--wetzel-navy); }
+    .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .btn-nav {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--wetzel-navy); text-decoration: none; border-radius: 999px;
+      padding: 6px 12px; font-size: 0.78rem; font-weight: 600;
+    }
+    .btn-nav:hover { border-color: var(--wetzel-navy); background: #e2e8f0; }
+
+    .theme-switch-wrap {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 12px; font-size: 0.76rem; color: var(--muted); user-select: none;
+    }
+    .theme-title { font-weight: 700; color: var(--wetzel-navy); margin-right: 2px; }
+    .theme-side { font-weight: 600; color: var(--muted); }
+    .theme-side.active { color: var(--wetzel-navy); font-weight: 800; }
+    .theme-toggle {
+      position: relative; width: 40px; height: 20px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: #cbd5e1; cursor: pointer; padding: 0;
+    }
+    .theme-toggle::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+    body.dark-mode .theme-toggle { background: #334155; }
+    body.dark-mode .theme-toggle::after { transform: translateX(20px); background: #f8fafc; }
+
+    .user-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px 10px 4px 6px; border-radius: 999px; font-size: 0.76rem;
+    }
+    .user-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+    .user-meta { display: flex; flex-direction: column; line-height: 1.15; }
+    .user-name { font-weight: 700; color: var(--wetzel-navy); }
+    .user-email { font-size: 0.68rem; color: var(--muted); }
+    .btn-sair {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-sair:hover { color: var(--wetzel-red); border-color: var(--wetzel-red); }
+
+    .filters-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .filters {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end;
+      width: 100%;
+    }
+    @media (max-width: 1120px) {
+      .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .btn-clear-wrap { grid-column: span 3; justify-content: flex-end; }
+    }
+    @media (max-width: 640px) {
+      .filters { grid-template-columns: minmax(0, 1fr); }
+      .btn-clear-wrap { grid-column: span 1; justify-content: stretch; }
+      .btn-clear-compact { width: 100%; justify-content: center; }
+    }
+
+    .filter-group { position: relative; min-width: 0; }
+    .filter-group label {
+      display: block; font-size: 0.7rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+    }
+    input[type="text"], .ms-trigger {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.84rem; height: 38px;
+    }
+    .ms-trigger {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; text-align: left;
+    }
+    .ms-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.83rem; }
+    .ms-arrow { font-size: 0.7rem; color: var(--muted); flex-shrink: 0; }
+    .ms-panel {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0;
+      min-width: 240px; width: 100%; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18); z-index: 45; padding: 8px;
+    }
+    .ms-group.open .ms-panel { display: block; }
+    .ms-search {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; font-size: 0.8rem; margin-bottom: 6px; height: 32px;
+    }
+    .ms-actions {
+      display: flex; justify-content: space-between; gap: 6px;
+      padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .ms-mini-btn {
+      background: transparent; border: none; color: var(--wetzel-red);
+      font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 2px 4px;
+    }
+    .ms-options { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .ms-option {
+      display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+      border-radius: 6px; cursor: pointer; font-size: 0.8rem; user-select: none;
+    }
+    .ms-option:hover { background: var(--surface-2); }
+    .ms-option input[type="checkbox"] { accent-color: var(--wetzel-red); width: 15px; height: 15px; cursor: pointer; }
+    .ms-empty { padding: 10px 8px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+
+    .btn-clear-wrap { display: flex; align-items: center; justify-content: flex-end; }
+    .btn-clear-compact {
+      height: 38px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px;
+      background: var(--wetzel-navy); color: #ffffff; border: 1px solid var(--wetzel-navy);
+      border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    .toolbar-global {
+      display: flex; justify-content: flex-end; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .label-toggle-wrap {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer; user-select: none;
+      font-size: 0.76rem; font-weight: 700; color: var(--muted);
+    }
+    .label-toggle-wrap input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch-track {
+      position: relative; width: 30px; height: 17px; background: #cbd5e1;
+      border-radius: 999px; transition: background 0.18s ease;
+    }
+    .switch-track::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+      border-radius: 50%; background: #ffffff; transition: transform 0.18s ease;
+    }
+    .label-toggle-wrap.active { color: var(--wetzel-navy); border-color: var(--wetzel-navy); }
+    .label-toggle-wrap.active .switch-track { background: var(--wetzel-navy); }
+    .label-toggle-wrap.active .switch-track::after { transform: translateX(13px); }
+
+    .mode-switch {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px; gap: 2px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--wetzel-red); color: #ffffff; }
+
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .kpi-grid-3 { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      position: relative; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px 14px 18px; overflow: hidden;
+    }
+    .kpi-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .kpi-fundicao::before { background: var(--cat-fundicao); }
+    .kpi-wip::before { background: var(--cat-wip); }
+    .kpi-expedicao::before { background: var(--cat-expedicao); }
+
+    .kpi-label {
+      font-size: 0.74rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 5px;
+    }
+    .kpi-value { font-size: 1.38rem; font-weight: 800; line-height: 1.15; color: var(--wetzel-navy); }
+    .kpi-fundicao .kpi-value { color: var(--cat-fundicao); }
+    .kpi-wip .kpi-value { color: var(--cat-wip); }
+    .kpi-expedicao .kpi-value { color: var(--cat-expedicao); }
+    .kpi-sub { margin-top: 5px; font-size: 0.75rem; color: var(--muted); }
+
+    .charts-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .charts-grid-2 { grid-template-columns: 1fr; } }
+
+    .env-section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border-left: 5px solid #64748b;
+    }
+    .env-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .env-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .top-limit-select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 8px; font-size: 0.76rem; font-weight: 700; height: 30px;
+    }
+    .env-title { font-size: 0.96rem; font-weight: 800; color: var(--wetzel-navy); }
+    .chart-wrap { position: relative; height: 300px; width: 100%; }
+    .chart-scroll-x {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 6px;
+    }
+    .chart-wrap-wide { position: relative; height: 360px; width: 100%; min-width: 100%; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .table-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .table-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .table-right-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+    .t-tab {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .t-tab.active { background: var(--wetzel-navy); color: #ffffff; border-color: var(--wetzel-navy); }
+    .t-count { background: rgba(15, 23, 42, 0.14); padding: 1px 6px; border-radius: 99px; font-size: 0.7rem; }
+    .t-tab.active .t-count { background: rgba(255, 255, 255, 0.22); }
+
+    .btn-export {
+      height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+      background: #dcfce7; border: 1px solid #16a34a; border-radius: 8px;
+      color: #14532d; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-export:hover { background: #bbf7d0; }
+
+    .table-wrap {
+      overflow-x: auto; max-height: 400px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    body.dark-mode td { border-bottom-color: #243244; }
+    th { position: sticky; top: 0; background: var(--wetzel-navy); color: #f8fafc; font-size: 0.72rem; text-transform: uppercase; cursor: pointer; user-select: none; }
+    tr:hover td { background: var(--surface-2); }
+    .badge-cat {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .badge-fundicao { color: var(--cat-fundicao); border-color: var(--cat-fundicao); }
+    .badge-wip { color: var(--cat-wip); border-color: var(--cat-wip); }
+    .badge-expedicao { color: var(--cat-expedicao); border-color: var(--cat-expedicao); }
+
+    .status-box {
+      text-align: center; padding: 32px 18px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; color: var(--muted);
+      font-size: 0.88rem; max-width: 640px; margin: 24px auto;
+    }
+    .error-box { border-color: var(--wetzel-red); color: var(--wetzel-red-dark); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <img src="https://raw.githubusercontent.com/Vailati101/dashboard-wetzel-dados/main/assets/favicon.png" alt="Wetzel" class="brand-logo" />
+      <div>
+        <div class="title-row">
+          <span class="online-dot" title="Módulo online" aria-label="Módulo online"></span>
+          <h1 id="pageTitle">Estoques | Joinville</h1>
+        </div>
+        <div class="subtitle" id="status">Atualizado em: --/--/---- --:--:--</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="theme-switch-wrap">
+        <span class="theme-title">Tema</span>
+        <span class="theme-side active" id="themeClaroLbl">Claro</span>
+        <button type="button" class="theme-toggle" id="btnThemeToggle" role="switch" aria-checked="false" onclick="alternarTema()"></button>
+        <span class="theme-side" id="themeEscuroLbl">Escuro</span>
+      </div>
+      <a class="btn-nav" href="https://vailati101.github.io/dashboard-wetzel-dados/index.html">← Menu principal</a>
+      <div id="userBar" class="user-bar hidden">
+        <img id="userAvatar" src="" alt="" class="user-avatar hidden" referrerpolicy="no-referrer" />
+        <div class="user-meta">
+          <span class="user-name" id="userName"></span>
+          <span class="user-email" id="userEmail"></span>
+        </div>
+        <button type="button" class="btn-sair" onclick="fazerLogoutModulo()">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="authGateBox" class="status-box hidden">
+    <div id="authGateTitle" style="font-weight:700;color:#0f172a;font-size:1rem;margin-bottom:8px;">Acesso restrito</div>
+    <div id="authGateMsg" style="margin-bottom:14px;">Verificando permissão para o módulo Estoques...</div>
+    <div id="authGateGsi" style="display:flex;justify-content:center;margin-bottom:14px;"></div>
+    <a href="https://vailati101.github.io/dashboard-wetzel-dados/index.html" style="color:#b91c1c;font-size:0.84rem;text-decoration:none;font-weight:600;">← Voltar ao menu principal</a>
+  </div>
+
+  <div id="loadingBox" class="status-box">Carregando aba EstoqueCE0919...</div>
+
+  <div id="dashboard" class="hidden">
+    <div class="filters-card">
+      <div class="filters">
+        <div class="filter-group ms-group" id="msDepositoGroup">
+          <label for="msDepositoTrigger">DEPÓSITO</label>
+          <button type="button" id="msDepositoTrigger" class="ms-trigger" onclick="toggleDropdown('msDepositoGroup', event)">
+            <span class="ms-trigger-text" id="msDepositoLabel">Todos os depósitos</span>
+            <span class="ms-arrow">▼</span>
+          </button>
+          <div class="ms-panel" onclick="event.stopPropagation()">
+            <div class="ms-actions">
+              <button type="button" class="ms-mini-btn" onclick="selecionarTodosDepositos()">Marcar todos</button>
+              <button type="button" class="ms-mini-btn" onclick="limparDepositos()">Desmarcar todos</button>
+            </div>
+            <div class="ms-options" id="msDepositoOptions"></div>
+          </div>
+        </div>
+
+        <div class="filter-group ms-group" id="msNivelGroup">
+          <label for="msNivelTrigger">NÍVEL</label>
+          <button type="button" id="msNivelTrigger" class="ms-trigger" onclick="toggleDropdown('msNivelGroup', event)">
+            <span class="ms-trigger-text" id="msNivelLabel">Todos os níveis</span>
+            <span class="ms-arrow">▼</span>
+          </button>
+          <div class="ms-panel" onclick="event.stopPropagation()">
+            <div class="ms-actions">
+              <button type="button" class="ms-mini-btn" onclick="selecionarTodosNiveis()">Marcar todos</button>
+              <button type="button" class="ms-mini-btn" onclick="limparNiveis()">Desmarcar todos</button>
+            </div>
+            <div class="ms-options" id="msNivelOptions"></div>
+          </div>
+        </div>
+
+        <div class="filter-group ms-group" id="msCategoriaGroup">
+          <label for="msCategoriaTrigger">CATEGORIA</label>
+          <button type="button" id="msCategoriaTrigger" class="ms-trigger" onclick="toggleDropdown('msCategoriaGroup', event)">
+            <span class="ms-trigger-text" id="msCategoriaLabel">Todas as categorias</span>
+            <span class="ms-arrow">▼</span>
+          </button>
+          <div class="ms-panel" onclick="event.stopPropagation()">
+            <div class="ms-actions">
+              <button type="button" class="ms-mini-btn" onclick="selecionarTodasCategorias()">Marcar todos</button>
+              <button type="button" class="ms-mini-btn" onclick="limparCategorias()">Desmarcar todos</button>
+            </div>
+            <div class="ms-options" id="msCategoriaOptions"></div>
+          </div>
+        </div>
+
+        <div class="filter-group ms-group" id="msModeloGroup">
+          <label for="msModeloTrigger">MODELO</label>
+          <button type="button" id="msModeloTrigger" class="ms-trigger" onclick="toggleDropdown('msModeloGroup', event)">
+            <span class="ms-trigger-text" id="msModeloLabel">Todos os modelos</span>
+            <span class="ms-arrow">▼</span>
+          </button>
+          <div class="ms-panel" onclick="event.stopPropagation()">
+            <input type="text" id="msModeloBusca" class="ms-search" placeholder="Filtrar modelo..." oninput="renderOpcoesModelo()" />
+            <div class="ms-actions">
+              <button type="button" class="ms-mini-btn" onclick="selecionarTodosModelos()">Marcar todos</button>
+              <button type="button" class="ms-mini-btn" onclick="limparModelos()">Desmarcar todos</button>
+            </div>
+            <div class="ms-options" id="msModeloOptions"></div>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label for="buscaEstoque">Busca (Código / Modelo)</label>
+          <input type="text" id="buscaEstoque" placeholder="Ex.: A03, A13, A33 ou nome..." oninput="atualizarTudo()" />
+        </div>
+
+        <div class="btn-clear-wrap">
+          <button type="button" class="btn-clear-compact" onclick="limparFiltros()">Limpar Filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar-global">
+      <label class="label-toggle-wrap active" id="switchRotulosWrap" title="Ligar ou desligar rótulos nos gráficos">
+        <input type="checkbox" id="switchRotulos" checked onchange="onSwitchRotulosChange(this)" />
+        <span>Rótulos</span>
+        <span class="switch-track" aria-hidden="true"></span>
+      </label>
+      <div class="mode-switch">
+        <button type="button" id="btnModoQtd" class="mode-btn active" onclick="setModo('qtd')">Peças (quantidade)</button>
+        <button type="button" id="btnModoPeso" class="mode-btn" onclick="setModo('peso')">Peso (kg)</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid-3">
+      <div class="kpi-card kpi-fundicao">
+        <div class="kpi-label">WIP Fundição</div>
+        <div class="kpi-value" id="kpiFundicaoMain">0 pçs</div>
+        <div class="kpi-sub" id="kpiFundicaoSub">0,00 kg • 0 modelos</div>
+      </div>
+      <div class="kpi-card kpi-wip">
+        <div class="kpi-label">WIP Usinagem</div>
+        <div class="kpi-value" id="kpiWipMain">0 pçs</div>
+        <div class="kpi-sub" id="kpiWipSub">0,00 kg • 0 modelos</div>
+      </div>
+      <div class="kpi-card kpi-expedicao">
+        <div class="kpi-label">Expedição</div>
+        <div class="kpi-value" id="kpiExpedicaoMain">0 pçs</div>
+        <div class="kpi-sub" id="kpiExpedicaoSub">0,00 kg • 0 modelos</div>
+      </div>
+    </div>
+
+    <div class="charts-grid-2">
+      <section class="env-section">
+        <div class="env-head">
+          <div class="env-title">Saldo por Categoria</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartCategoria"></canvas></div>
+      </section>
+
+      <section class="env-section">
+        <div class="env-head">
+          <div class="env-title">Saldo por Depósito</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartDeposito"></canvas></div>
+      </section>
+    </div>
+
+    <section class="env-section">
+      <div class="env-head">
+        <div class="env-title" id="tituloSaldoModelo">Pareto por Modelo</div>
+        <div class="env-controls">
+          <select id="selectTopModelo" class="top-limit-select" onchange="atualizarTudo()" title="Quantidade de modelos exibidos no modo Top">
+            <option value="10">Top 10</option>
+            <option value="15">Top 15</option>
+            <option value="20" selected>Top 20</option>
+            <option value="30">Top 30</option>
+            <option value="9999">Todos</option>
+          </select>
+          <div class="mode-switch">
+            <button type="button" id="btnModeloTop" class="mode-btn active" onclick="setModoModelo('top')">Top</button>
+            <button type="button" id="btnModeloAlf" class="mode-btn" onclick="setModoModelo('alf')">Alf.</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-scroll-x" id="chartModeloScroll">
+        <div class="chart-wrap-wide" id="chartModeloWrap"><canvas id="chartModelo"></canvas></div>
+      </div>
+    </section>
+
+    <div class="card">
+      <div class="table-header-bar">
+        <div class="table-tabs">
+          <button class="t-tab active" data-tab="todos" onclick="setAba('todos', this)">Todos <span class="t-count" id="cnt-todos">0</span></button>
+          <button class="t-tab" data-tab="wip-fundicao" onclick="setAba('wip-fundicao', this)">WIP Fundição <span class="t-count" id="cnt-wip-fundicao">0</span></button>
+          <button class="t-tab" data-tab="wip-usinagem" onclick="setAba('wip-usinagem', this)">WIP Usinagem <span class="t-count" id="cnt-wip-usinagem">0</span></button>
+          <button class="t-tab" data-tab="expedicao" onclick="setAba('expedicao', this)">Expedição <span class="t-count" id="cnt-expedicao">0</span></button>
+          <button class="t-tab" data-tab="outros" onclick="setAba('outros', this)">Outros <span class="t-count" id="cnt-outros">0</span></button>
+        </div>
+        <div class="table-right-actions">
+          <button type="button" class="btn-export" onclick="exportarExcel()">Exportar Excel</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="tabelaContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const GH_OWNER = 'Vailati101';
+    const GH_REPO = 'dashboard-wetzel-dados';
+    const GH_BRANCH = 'main';
+    const GH_FILE_PATH = 'dados/Data_Master_Sheet.xlsx';
+    const FONTES_EXCEL = [
+      `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_FILE_PATH}`
+    ];
+    const SESSION_KEY_PERSIST = 'wetzel_google_session_v1';
+    const THEME_KEY = 'wetzel_manufatura_theme_v1';
+
+    const NIVEIS_INFO = [
+      { code: 'A03', label: 'Nível 0 - A03' },
+      { code: 'A13', label: 'Nível 1 - A13' },
+      { code: 'A23', label: 'Nível 2 - A23' },
+      { code: 'A33', label: 'Nível 3 - A33' },
+      { code: 'A43', label: 'Nível 4 - A43' },
+      { code: 'A53', label: 'Nível 5 - A53' }
+    ];
+
+    const CATEGORIAS = ['WIP Fundição', 'WIP Usinagem', 'Expedição', 'Outros'];
+
+    let itensEstoque = [];
+    let depositosDisponiveis = [];
+    let depositosSel = [];
+    let niveisSel = NIVEIS_INFO.map(n => n.code);
+    let categoriasSel = [...CATEGORIAS];
+    let modelosDisponiveis = [];
+    let modelosSel = [];
+    let modelosInicializados = false;
+    let modo = 'qtd';
+    let modoModelo = 'top';
+    let rotulosAtivo = true;
+    let abaAtiva = 'todos';
+    let sortCol = 'qtd';
+    let sortDir = 'desc';
+    let chartCat = null;
+    let chartDep = null;
+    let chartMod = null;
+    let dadosFiltradosCache = [];
+
+    function detectarTema() {
+      const s = localStorage.getItem(THEME_KEY);
+      if (s === 'dark' || s === 'light') return s;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    function aplicarTema(tema, redraw = true) {
+      const isDark = tema === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+      document.getElementById('btnThemeToggle')?.setAttribute('aria-checked', String(isDark));
+      document.getElementById('themeClaroLbl')?.classList.toggle('active', !isDark);
+      document.getElementById('themeEscuroLbl')?.classList.toggle('active', isDark);
+      if (redraw && itensEstoque.length) atualizarTudo();
+    }
+    function alternarTema() {
+      const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      aplicarTema(next, true);
+    }
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function parseNum(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      if (!v) return 0;
+      const s = String(v).trim();
+      if (s.includes(',') && s.includes('.')) return Number(s.replace(/\./g, '').replace(',', '.')) || 0;
+      if (s.includes(',')) return Number(s.replace(',', '.')) || 0;
+      return Number(s) || 0;
+    }
+    function fmtInt(v) { return Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); }
+    function fmtDec(v) { return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtQtd(v) { return `${fmtInt(v)} pçs`; }
+    function fmtPeso(v) { return `${fmtDec(v)} kg`; }
+
+    function normDeposito(v) {
+      const s = String(v ?? '').trim();
+      if (/^0?1$/.test(s)) return '01';
+      if (/^21$/.test(s)) return '21';
+      return s || 'Sem dep.';
+    }
+    function getPrefixoNivel(cod) {
+      const c = String(cod ?? '').trim().toUpperCase();
+      for (const p of ['A03', 'A13', 'A23', 'A33', 'A43', 'A53']) {
+        if (c.startsWith(p)) return p;
+      }
+      return 'A13';
+    }
+    function normalizarCodigoModelo(cod) {
+      const c = String(cod ?? '').trim().toUpperCase();
+      if (!c) return '';
+      const semUltimo = c.length > 1 ? c.slice(0, -1) : c;
+      if (/^A\d{2}/.test(semUltimo)) return 'A13' + semUltimo.slice(3);
+      return 'A13' + semUltimo;
+    }
+    function classificarCategoria(prefixo, deposito) {
+      if (prefixo === 'A03') {
+        if (deposito === '21') return 'Expedição';
+        if (deposito === '01') return 'WIP Usinagem';
+        return 'Outros';
+      }
+      if (prefixo === 'A33' || prefixo === 'A43' || prefixo === 'A53') {
+        return deposito === '01' ? 'WIP Usinagem' : 'Outros';
+      }
+      if (prefixo === 'A13' || prefixo === 'A23') {
+        return deposito === '01' ? 'WIP Fundição' : 'Outros';
+      }
+      return 'Outros';
+    }
+
+    function pickCol(row, candidates) {
+      const keys = Object.keys(row);
+      for (const c of candidates) {
+        const found = keys.find(k => k.trim().toLowerCase() === c.toLowerCase());
+        if (found) return row[found];
+      }
+      return '';
+    }
+
+    async function fetchPlanilha() {
+      for (const base of FONTES_EXCEL) {
+        const url = `${base}${base.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return { resp, buf: await resp.arrayBuffer(), origem: base };
+      }
+      throw new Error('Não foi possível carregar Data_Master_Sheet.xlsx do GitHub');
+    }
+
+    async function carregarDados() {
+      const loading = document.getElementById('loadingBox');
+      try {
+        const { resp, buf } = await fetchPlanilha();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        const sheetName = wb.SheetNames.find(n => n.toLowerCase().includes('ce0919') || n.toLowerCase().includes('estoque'));
+        if (!sheetName) throw new Error('Aba EstoqueCE0919 não encontrada na planilha.');
+
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
+        itensEstoque = rows.map(r => {
+          const cod = String(pickCol(r, ['Código', 'Codigo', 'Item', 'Produto', 'Código Ajustado']) ?? '').trim().toUpperCase();
+          const desc = String(pickCol(r, ['Descrição', 'Descricao', 'Modelo', 'Descr']) ?? '').trim();
+          const deposito = normDeposito(pickCol(r, ['Depósito', 'Deposito', 'Armazém', 'Armazem', 'Local', 'Dep']));
+          const qtd = parseNum(pickCol(r, ['Quantidade', 'Saldo', 'Qtd', 'Qtde', 'Estoque']));
+          const pesoUnit = parseNum(pickCol(r, ['Peso Unit', 'Peso Unitário', 'PesoUnit']));
+          let peso = parseNum(pickCol(r, ['Peso', 'Peso Total', 'Peso Liquido', 'Peso Líquido']));
+          if (!peso && pesoUnit && qtd) peso = qtd * pesoUnit;
+          const prefixo = getPrefixoNivel(cod);
+          const categoria = classificarCategoria(prefixo, deposito);
+          const codModelo = normalizarCodigoModelo(cod);
+          const nomeModelo = desc || codModelo || 'Sem modelo';
+          const modeloLabel = codModelo ? (desc ? `${desc} (${codModelo})` : codModelo) : nomeModelo;
+          return { cod, desc, nomeModelo, codModelo, modeloLabel, deposito, prefixo, categoria, qtd, peso };
+        }).filter(i => i.cod || i.desc);
+
+        depositosDisponiveis = [...new Set(itensEstoque.map(i => i.deposito))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+        depositosSel = [...depositosDisponiveis];
+
+        modelosDisponiveis = [...new Set(itensEstoque.map(i => i.modeloLabel))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+        modelosSel = [...modelosDisponiveis];
+        modelosInicializados = true;
+
+        const lastMod = resp.headers.get('Last-Modified');
+        const dtFmt = lastMod ? new Date(lastMod).toLocaleString('pt-BR') : 'indisponível';
+        document.getElementById('status').textContent = `Atualizado em: ${dtFmt} • Aba: ${sheetName}`;
+
+        renderFiltros();
+        loading.classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        atualizarTudo();
+      } catch (err) {
+        console.error(err);
+        loading.classList.add('error-box');
+        loading.textContent = `Erro ao carregar EstoqueCE0919: ${err.message}`;
+      }
+    }
+
+    function toggleDropdown(id, ev) {
+      ev.stopPropagation();
+      const el = document.getElementById(id);
+      const open = el.classList.contains('open');
+      document.querySelectorAll('.ms-group.open').forEach(g => g.classList.remove('open'));
+      if (!open) {
+        el.classList.add('open');
+        if (id === 'msModeloGroup') document.getElementById('msModeloBusca')?.focus();
+      }
+    }
+    document.addEventListener('click', () => document.querySelectorAll('.ms-group.open').forEach(g => g.classList.remove('open')));
+
+    function renderFiltros() {
+      document.getElementById('msDepositoOptions').innerHTML = depositosDisponiveis.map(d =>
+        `<label class="ms-option"><input type="checkbox" value="${escapeHtml(d)}" ${depositosSel.includes(d) ? 'checked' : ''} onchange="onDepChange(this)" /><span>Dep. ${escapeHtml(d)}</span></label>`
+      ).join('');
+      document.getElementById('msNivelOptions').innerHTML = NIVEIS_INFO.map(n =>
+        `<label class="ms-option"><input type="checkbox" value="${n.code}" ${niveisSel.includes(n.code) ? 'checked' : ''} onchange="onNivelChange(this)" /><span>${escapeHtml(n.label)}</span></label>`
+      ).join('');
+      document.getElementById('msCategoriaOptions').innerHTML = CATEGORIAS.map(c =>
+        `<label class="ms-option"><input type="checkbox" value="${escapeHtml(c)}" ${categoriasSel.includes(c) ? 'checked' : ''} onchange="onCatChange(this)" /><span>${escapeHtml(c)}</span></label>`
+      ).join('');
+      renderOpcoesModelo();
+      atualizarLabelsFiltros();
+    }
+    function renderOpcoesModelo() {
+      const termo = (document.getElementById('msModeloBusca')?.value || '').trim().toLowerCase();
+      const lista = modelosDisponiveis.filter(m => m.toLowerCase().includes(termo));
+      const container = document.getElementById('msModeloOptions');
+      if (!lista.length) { container.innerHTML = `<div class="ms-empty">Nenhum modelo encontrado</div>`; return; }
+      container.innerHTML = lista.map(m =>
+        `<label class="ms-option"><input type="checkbox" value="${escapeHtml(m)}" ${modelosSel.includes(m) ? 'checked' : ''} onchange="onModeloChange(this)" /><span>${escapeHtml(m)}</span></label>`
+      ).join('');
+    }
+    function atualizarLabelsFiltros() {
+      document.getElementById('msDepositoLabel').textContent =
+        depositosSel.length === depositosDisponiveis.length ? 'Todos os depósitos' : (depositosSel.length ? `Dep. ${depositosSel.join(', ')}` : 'Nenhum');
+      document.getElementById('msNivelLabel').textContent =
+        niveisSel.length === NIVEIS_INFO.length ? 'Todos os níveis' : (niveisSel.length ? `${niveisSel.length} selecionados` : 'Nenhum');
+      document.getElementById('msCategoriaLabel').textContent =
+        categoriasSel.length === CATEGORIAS.length ? 'Todas as categorias' : (categoriasSel.length ? categoriasSel.join(', ') : 'Nenhuma');
+      document.getElementById('msModeloLabel').textContent =
+        modelosSel.length === modelosDisponiveis.length ? 'Todos os modelos' : (modelosSel.length === 1 ? modelosSel[0] : (modelosSel.length ? `${modelosSel.length} selecionados` : 'Nenhum'));
+    }
+    function onDepChange(cb) { depositosSel = cb.checked ? [...new Set([...depositosSel, cb.value])] : depositosSel.filter(x => x !== cb.value); atualizarLabelsFiltros(); atualizarTudo(); }
+    function selecionarTodosDepositos() { depositosSel = [...depositosDisponiveis]; renderFiltros(); atualizarTudo(); }
+    function limparDepositos() { depositosSel = []; renderFiltros(); atualizarTudo(); }
+    function onNivelChange(cb) { niveisSel = cb.checked ? [...new Set([...niveisSel, cb.value])] : niveisSel.filter(x => x !== cb.value); atualizarLabelsFiltros(); atualizarTudo(); }
+    function selecionarTodosNiveis() { niveisSel = NIVEIS_INFO.map(n => n.code); renderFiltros(); atualizarTudo(); }
+    function limparNiveis() { niveisSel = []; renderFiltros(); atualizarTudo(); }
+    function onCatChange(cb) { categoriasSel = cb.checked ? [...new Set([...categoriasSel, cb.value])] : categoriasSel.filter(x => x !== cb.value); atualizarLabelsFiltros(); atualizarTudo(); }
+    function selecionarTodasCategorias() { categoriasSel = [...CATEGORIAS]; renderFiltros(); atualizarTudo(); }
+    function limparCategorias() { categoriasSel = []; renderFiltros(); atualizarTudo(); }
+    function onModeloChange(cb) { modelosSel = cb.checked ? [...new Set([...modelosSel, cb.value])] : modelosSel.filter(x => x !== cb.value); atualizarLabelsFiltros(); atualizarTudo(); }
+    function selecionarTodosModelos() { modelosSel = [...modelosDisponiveis]; renderOpcoesModelo(); atualizarLabelsFiltros(); atualizarTudo(); }
+    function limparModelos() { modelosSel = []; renderOpcoesModelo(); atualizarLabelsFiltros(); atualizarTudo(); }
+
+    function limparFiltros() {
+      depositosSel = [...depositosDisponiveis];
+      niveisSel = NIVEIS_INFO.map(n => n.code);
+      categoriasSel = [...CATEGORIAS];
+      modelosSel = [...modelosDisponiveis];
+      document.getElementById('msModeloBusca').value = '';
+      document.getElementById('buscaEstoque').value = '';
+      renderFiltros();
+      atualizarTudo();
+    }
+    function setModo(m) {
+      modo = m;
+      document.getElementById('btnModoQtd').classList.toggle('active', m === 'qtd');
+      document.getElementById('btnModoPeso').classList.toggle('active', m === 'peso');
+      atualizarTudo();
+    }
+    function setModoModelo(m) {
+      modoModelo = m === 'alf' ? 'alf' : 'top';
+      document.getElementById('btnModeloTop').classList.toggle('active', modoModelo === 'top');
+      document.getElementById('btnModeloAlf').classList.toggle('active', modoModelo === 'alf');
+      atualizarTudo();
+    }
+    function onSwitchRotulosChange(cb) {
+      rotulosAtivo = Boolean(cb.checked);
+      document.getElementById('switchRotulosWrap').classList.toggle('active', rotulosAtivo);
+      [chartCat, chartDep, chartMod].forEach(c => c && c.update());
+    }
+    function setAba(tab, btn) {
+      abaAtiva = tab;
+      document.querySelectorAll('.t-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderTabela();
+    }
+
+    const pluginRotulosBarras = {
+      id: 'rotulosBarrasEstoque',
+      afterDatasetsDraw(chart) {
+        if (!rotulosAtivo) return;
+        const { ctx } = chart;
+        const isDark = document.body.classList.contains('dark-mode');
+        chart.data.datasets.forEach((ds, idx) => {
+          const meta = chart.getDatasetMeta(idx);
+          if (!meta || meta.hidden) return;
+          const isLine = ds.type === 'line';
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.font = '700 10px sans-serif';
+          meta.data.forEach((pt, i) => {
+            const val = Number(ds.data[i] || 0);
+            if (val <= 0) return;
+            if (isLine) {
+              ctx.textBaseline = 'bottom';
+              ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+              ctx.fillText(`${val.toFixed(0)}%`, pt.x, pt.y - 6);
+            } else {
+              ctx.textBaseline = 'bottom';
+              ctx.fillStyle = isDark ? '#e6edf5' : '#0f172a';
+              const txt = modo === 'peso'
+                ? val.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+                : fmtInt(val);
+              ctx.fillText(txt, pt.x, pt.y - 4);
+            }
+          });
+          ctx.restore();
+        });
+      }
+    };
+
+    function atualizarTudo() {
+      const busca = document.getElementById('buscaEstoque').value.trim().toLowerCase();
+      dadosFiltradosCache = itensEstoque.filter(i => {
+        if (!depositosSel.includes(i.deposito)) return false;
+        if (!niveisSel.includes(i.prefixo)) return false;
+        if (!categoriasSel.includes(i.categoria)) return false;
+        if (modelosInicializados) {
+          if (!modelosSel.length) return false;
+          if (modelosSel.length < modelosDisponiveis.length && !modelosSel.includes(i.modeloLabel)) return false;
+        }
+        if (busca && !`${i.cod} ${i.codModelo} ${i.nomeModelo} ${i.desc} ${i.deposito} ${i.categoria}`.toLowerCase().includes(busca)) return false;
+        return true;
+      });
+
+      const isPeso = modo === 'peso';
+      const sumCat = cat => dadosFiltradosCache.filter(i => i.categoria === cat);
+
+      const fund = sumCat('WIP Fundição');
+      const wip = sumCat('WIP Usinagem');
+      const exp = sumCat('Expedição');
+      const out = sumCat('Outros');
+
+      const qtdOf = arr => arr.reduce((a, b) => a + b.qtd, 0);
+      const pesoOf = arr => arr.reduce((a, b) => a + b.peso, 0);
+      const modelosOf = arr => new Set(arr.map(i => i.codModelo || i.nomeModelo)).size;
+
+      document.getElementById('kpiFundicaoMain').textContent = isPeso ? fmtPeso(pesoOf(fund)) : fmtQtd(qtdOf(fund));
+      document.getElementById('kpiFundicaoSub').textContent = `${isPeso ? fmtQtd(qtdOf(fund)) : fmtPeso(pesoOf(fund))} • ${fmtInt(modelosOf(fund))} modelos`;
+
+      document.getElementById('kpiWipMain').textContent = isPeso ? fmtPeso(pesoOf(wip)) : fmtQtd(qtdOf(wip));
+      document.getElementById('kpiWipSub').textContent = `${isPeso ? fmtQtd(qtdOf(wip)) : fmtPeso(pesoOf(wip))} • ${fmtInt(modelosOf(wip))} modelos`;
+
+      document.getElementById('kpiExpedicaoMain').textContent = isPeso ? fmtPeso(pesoOf(exp)) : fmtQtd(qtdOf(exp));
+      document.getElementById('kpiExpedicaoSub').textContent = `${isPeso ? fmtQtd(qtdOf(exp)) : fmtPeso(pesoOf(exp))} • ${fmtInt(modelosOf(exp))} modelos`;
+
+      document.getElementById('cnt-todos').textContent = dadosFiltradosCache.length;
+      document.getElementById('cnt-wip-fundicao').textContent = fund.length;
+      document.getElementById('cnt-wip-usinagem').textContent = wip.length;
+      document.getElementById('cnt-expedicao').textContent = exp.length;
+      document.getElementById('cnt-outros').textContent = out.length;
+
+      renderGraficos(isPeso);
+      renderTabela();
+    }
+
+    function renderGraficos(isPeso) {
+      const isDark = document.body.classList.contains('dark-mode');
+      const metric = isPeso ? 'peso' : 'qtd';
+      const sufixo = isPeso ? 'kg' : 'pçs';
+
+      const catVals = CATEGORIAS.map(c => dadosFiltradosCache.filter(i => i.categoria === c).reduce((a, b) => a + b[metric], 0));
+      const catColors = [
+        isDark ? '#9b94c9' : '#5b538a',
+        isDark ? '#38bdf8' : '#0284c7',
+        isDark ? '#22c55e' : '#16a34a',
+        '#94a3b8'
+      ];
+
+      if (chartCat) chartCat.destroy();
+      chartCat = new Chart(document.getElementById('chartCategoria').getContext('2d'), {
+        type: 'bar',
+        data: { labels: CATEGORIAS, datasets: [{ data: catVals, backgroundColor: catColors, borderRadius: 5 }] },
+        plugins: [pluginRotulosBarras],
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${isPeso ? fmtDec(c.parsed.y) : fmtInt(c.parsed.y)} ${sufixo}` } } },
+          scales: {
+            x: { ticks: { color: isDark ? '#cbd5e1' : '#334155' }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: isDark ? '#94a3b8' : '#334155', callback: v => fmtInt(v) } }
+          }
+        }
+      });
+
+      const depMap = new Map();
+      dadosFiltradosCache.forEach(i => depMap.set(i.deposito, (depMap.get(i.deposito) || 0) + i[metric]));
+      const depsSorted = [...depMap.entries()].sort((a, b) => b[1] - a[1]);
+
+      if (chartDep) chartDep.destroy();
+      chartDep = new Chart(document.getElementById('chartDeposito').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: depsSorted.map(([d]) => `Dep. ${d}`),
+          datasets: [{ data: depsSorted.map(([, v]) => v), backgroundColor: isDark ? '#38bdf8' : '#1e293b', borderRadius: 5 }]
+        },
+        plugins: [pluginRotulosBarras],
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${isPeso ? fmtDec(c.parsed.y) : fmtInt(c.parsed.y)} ${sufixo}` } } },
+          scales: {
+            x: { ticks: { color: isDark ? '#cbd5e1' : '#334155' }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: isDark ? '#94a3b8' : '#334155', callback: v => fmtInt(v) } }
+          }
+        }
+      });
+
+      const modMap = new Map();
+      let totalGeralMetric = 0;
+      dadosFiltradosCache.forEach(i => {
+        totalGeralMetric += i[metric];
+        const key = i.codModelo || i.nomeModelo || 'Sem modelo';
+        if (!modMap.has(key)) {
+          modMap.set(key, { key, nome: i.nomeModelo || key, val: 0, qtd: 0, peso: 0, porNivel: new Map() });
+        }
+        const cur = modMap.get(key);
+        cur.val += i[metric];
+        cur.qtd += i.qtd;
+        cur.peso += i.peso;
+        const nCur = cur.porNivel.get(i.prefixo) || { qtd: 0, peso: 0 };
+        nCur.qtd += i.qtd;
+        nCur.peso += i.peso;
+        cur.porNivel.set(i.prefixo, nCur);
+      });
+
+      const limiteTop = Number(document.getElementById('selectTopModelo')?.value || 20);
+      const isPareto = modoModelo === 'top';
+      let listaModelos = [...modMap.values()];
+
+      if (isPareto) {
+        listaModelos.sort((a, b) => b.val - a.val);
+        let acum = 0;
+        listaModelos.forEach(m => {
+          acum += m.val;
+          m.pctAcum = totalGeralMetric > 0 ? (acum / totalGeralMetric) * 100 : 0;
+        });
+        listaModelos = listaModelos.slice(0, limiteTop);
+      } else {
+        listaModelos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
+      }
+
+      document.getElementById('tituloSaldoModelo').textContent = isPareto
+        ? `Pareto por Modelo (Top ${Math.min(limiteTop, modMap.size)})`
+        : 'Saldo por Modelo';
+
+      const scrollEl = document.getElementById('chartModeloScroll');
+      const wrapEl = document.getElementById('chartModeloWrap');
+      const baseWidth = scrollEl?.clientWidth || 900;
+      if (listaModelos.length > 20) {
+        wrapEl.style.width = `${Math.max(baseWidth, listaModelos.length * 64)}px`;
+      } else {
+        wrapEl.style.width = '100%';
+      }
+
+      const paretoColor = isDark ? '#94a3b8' : '#64748b';
+      const datasetsMod = [
+        {
+          type: 'bar',
+          label: isPeso ? 'Peso (kg)' : 'Quantidade (pçs)',
+          data: listaModelos.map(m => Number(m.val.toFixed(2))),
+          backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+          borderRadius: 5,
+          yAxisID: 'y',
+          order: 2
+        }
+      ];
+
+      if (isPareto) {
+        datasetsMod.push({
+          type: 'line',
+          label: '% Acumulado',
+          data: listaModelos.map(m => Number((m.pctAcum || 0).toFixed(1))),
+          borderColor: paretoColor,
+          backgroundColor: paretoColor,
+          borderWidth: 2.2,
+          pointRadius: 3.5,
+          tension: 0.2,
+          yAxisID: 'yPct',
+          order: 1
+        });
+      }
+
+      if (chartMod) chartMod.destroy();
+      const scalesMod = {
+        x: { ticks: { color: isDark ? '#cbd5e1' : '#334155', maxRotation: 35, minRotation: 0, autoSkip: false }, grid: { display: false } },
+        y: { beginAtZero: true, position: 'left', ticks: { color: isDark ? '#94a3b8' : '#334155', callback: v => fmtInt(v) } }
+      };
+      if (isPareto) {
+        scalesMod.yPct = {
+          beginAtZero: true,
+          max: 100,
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { color: paretoColor, callback: v => `${v}%` }
+        };
+      }
+
+      chartMod = new Chart(document.getElementById('chartModelo').getContext('2d'), {
+        data: {
+          labels: listaModelos.map(m => m.nome),
+          datasets: datasetsMod
+        },
+        plugins: [pluginRotulosBarras],
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 24 } },
+          plugins: {
+            legend: { display: isPareto, labels: { color: isDark ? '#cbd5e1' : '#334155' } },
+            tooltip: {
+              callbacks: {
+                title: items => listaModelos[items[0].dataIndex].nome,
+                label: item => {
+                  const m = listaModelos[item.dataIndex];
+                  if (item.dataset.yAxisID === 'yPct') {
+                    return `% Acumulado: ${Number(item.parsed.y).toFixed(1)}%`;
+                  }
+                  return `Total: ${fmtQtd(m.qtd)} | ${fmtPeso(m.peso)}`;
+                },
+                afterLabel: item => {
+                  if (item.dataset.yAxisID === 'yPct') return [];
+                  const m = listaModelos[item.dataIndex];
+                  const ordemNiveis = ['A03', 'A13', 'A23', 'A33', 'A43', 'A53'];
+                  const linhas = [];
+                  ordemNiveis.forEach(cod => {
+                    const info = m.porNivel.get(cod);
+                    if (info && (info.qtd > 0 || info.peso > 0)) {
+                      const labelN = NIVEIS_INFO.find(n => n.code === cod)?.label || cod;
+                      linhas.push(`• ${labelN}: ${fmtQtd(info.qtd)} (${fmtPeso(info.peso)})`);
+                    }
+                  });
+                  return linhas;
+                }
+              }
+            }
+          },
+          scales: scalesMod
+        }
+      });
+    }
+
+    function getLinhasAba() {
+      if (abaAtiva === 'wip-fundicao') return dadosFiltradosCache.filter(i => i.categoria === 'WIP Fundição');
+      if (abaAtiva === 'wip-usinagem') return dadosFiltradosCache.filter(i => i.categoria === 'WIP Usinagem');
+      if (abaAtiva === 'expedicao') return dadosFiltradosCache.filter(i => i.categoria === 'Expedição');
+      if (abaAtiva === 'outros') return dadosFiltradosCache.filter(i => i.categoria === 'Outros');
+      return dadosFiltradosCache;
+    }
+
+    function renderTabela() {
+      const rows = [...getLinhasAba()].sort((a, b) => {
+        const mult = sortDir === 'asc' ? 1 : -1;
+        if (sortCol === 'qtd' || sortCol === 'peso') return (a[sortCol] - b[sortCol]) * mult;
+        return String(a[sortCol] ?? '').localeCompare(String(b[sortCol] ?? ''), 'pt-BR', { numeric: true }) * mult;
+      });
+      const container = document.getElementById('tabelaContainer');
+      if (!rows.length) {
+        container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);">Nenhum item encontrado.</div>`;
+        return;
+      }
+      const badgeClass = cat => cat === 'Expedição' ? 'badge-expedicao' : (cat === 'WIP Usinagem' ? 'badge-wip' : (cat === 'WIP Fundição' ? 'badge-fundicao' : ''));
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th onclick="ordenarPor('cod')">Código</th>
+              <th onclick="ordenarPor('codModelo')">Modelo (A13)</th>
+              <th onclick="ordenarPor('desc')">Descrição</th>
+              <th onclick="ordenarPor('deposito')">Depósito</th>
+              <th onclick="ordenarPor('prefixo')">Nível</th>
+              <th onclick="ordenarPor('categoria')">Categoria</th>
+              <th onclick="ordenarPor('qtd')">Quantidade</th>
+              <th onclick="ordenarPor('peso')">Peso (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>${escapeHtml(r.cod)}</td>
+                <td>${escapeHtml(r.codModelo)}</td>
+                <td>${escapeHtml(r.desc)}</td>
+                <td>${escapeHtml(r.deposito)}</td>
+                <td>${escapeHtml(r.prefixo)}</td>
+                <td><span class="badge-cat ${badgeClass(r.categoria)}">${escapeHtml(r.categoria)}</span></td>
+                <td>${fmtInt(r.qtd)}</td>
+                <td>${fmtDec(r.peso)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+    function ordenarPor(col) {
+      if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortCol = col; sortDir = (col === 'qtd' || col === 'peso') ? 'desc' : 'asc'; }
+      renderTabela();
+    }
+
+    function exportarExcel() {
+      const rows = getLinhasAba().map(r => ({
+        'Código': r.cod,
+        'Modelo (A13)': r.codModelo,
+        'Descrição': r.desc,
+        'Depósito': r.deposito,
+        'Nível': r.prefixo,
+        'Categoria': r.categoria,
+        'Quantidade': r.qtd,
+        'Peso (kg)': Number(r.peso.toFixed(2))
+      }));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'EstoqueCE0919');
+      XLSX.writeFile(wb, `ESTOQUE_WETZEL_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function sincronizarSessao() {
+      const atual = sessionStorage.getItem(SESSION_KEY_PERSIST);
+      if (atual) localStorage.setItem(SESSION_KEY_PERSIST, atual);
+      else {
+        const salva = localStorage.getItem(SESSION_KEY_PERSIST);
+        if (salva) sessionStorage.setItem(SESSION_KEY_PERSIST, salva);
+      }
+    }
+    function fazerLogoutModulo() {
+      localStorage.removeItem(SESSION_KEY_PERSIST);
+      sessionStorage.removeItem(SESSION_KEY_PERSIST);
+      WETZEL_AUTH.sair();
+    }
+    function renderUserBar(sessao) {
+      const bar = document.getElementById('userBar');
+      if (!sessao) { bar.classList.add('hidden'); return; }
+      document.getElementById('userName').textContent = sessao.nome || 'Usuário';
+      document.getElementById('userEmail').textContent = sessao.email || '';
+      const av = document.getElementById('userAvatar');
+      if (sessao.picture) { av.src = sessao.picture; av.classList.remove('hidden'); }
+      bar.classList.remove('hidden');
+    }
+
+    async function iniciarProtegido() {
+      sincronizarSessao();
+      const gate = document.getElementById('authGateBox');
+      const loading = document.getElementById('loadingBox');
+      try {
+        const res = await WETZEL_AUTH.avaliarAcesso('estoques');
+        renderUserBar(res.sessao);
+        if (res.status === 'unauthenticated') {
+          loading.classList.add('hidden');
+          gate.classList.remove('hidden');
+          document.getElementById('authGateTitle').textContent = 'Login necessário';
+          document.getElementById('authGateMsg').textContent = 'Faça login com sua conta Google para acessar o módulo Estoques.';
+          await WETZEL_AUTH.renderizarBotaoGoogle('authGateGsi', () => iniciarProtegido());
+          return;
+        }
+        if (!res.permitido) {
+          loading.classList.add('hidden');
+          gate.classList.remove('hidden');
+          document.getElementById('authGateTitle').textContent = 'Acesso negado';
+          document.getElementById('authGateMsg').textContent = `A conta ${res.sessao.email} não possui permissão para o módulo Estoques.`;
+          return;
+        }
+        gate.classList.add('hidden');
+        await carregarDados();
+      } catch (err) {
+        console.error(err);
+        loading.classList.add('hidden');
+        gate.classList.remove('hidden');
+        document.getElementById('authGateTitle').textContent = 'Falha na validação';
+        document.getElementById('authGateMsg').textContent = 'Não foi possível validar permissões agora.';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      aplicarTema(detectarTema(), false);
+      iniciarProtegido();
+    });
+  </script>
+</body>
+</html>
